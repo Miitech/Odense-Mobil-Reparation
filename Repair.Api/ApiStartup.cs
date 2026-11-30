@@ -10,7 +10,7 @@ using Repair.Models.Entity.Searchable;
 using Repair.Models.Settings;
 using Repair.Persistence;
 using Repair.Persistence.Services;
-using Repair.Services;
+using Repair.Api.Services;
 using Repair.Startup;
 using Repair.Startup.Modules;
 

@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
-using Repair.Services;
+using Repair.Persistence.Services;
 
 namespace Repair.Persistence;
 
@@ -8,7 +8,7 @@ public sealed class RepairDbDesignTimeContextFactory : IDesignTimeDbContextFacto
 {
     public RepairDatabaseContext CreateDbContext(string[] args)
     {
-        var configurationService = new ConfigurationService(GetType().Assembly);
+        var configurationService = new DatabaseConfigurationService();
 
         var optionsBuilder = new DbContextOptionsBuilder<RepairDatabaseContext>();
 

@@ -8,7 +8,7 @@ using Repair.Abstractions.Entity.Model;
 using Repair.Abstractions.Services;
 using Repair.Models.Settings;
 
-namespace Repair.Services;
+namespace Repair.Api.Services;
 
 public class ReportService(
     ConfigurationService configurationService,

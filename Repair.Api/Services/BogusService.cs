@@ -2,7 +2,7 @@ using Bogus;
 using Repair.Abstractions.Entity.Model;
 using Repair.Models.Entity.Model;
 
-namespace Repair.Services;
+namespace Repair.Api.Services;
 
 public class BogusService
 {

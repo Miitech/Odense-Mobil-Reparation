@@ -19,11 +19,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Repair.Abstractions\Repair.Abstractions.csproj" />
     <ProjectReference Include="..\Repair.Models\Repair.Models.csproj" />
-    <ProjectReference Include="..\Repair.Services\Repair.Services.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Services\" />
   </ItemGroup>
 
 </Project>

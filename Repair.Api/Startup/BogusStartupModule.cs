@@ -3,7 +3,7 @@ using Repair.Abstractions.Persistence;
 using Repair.Abstractions.Startup;
 using Repair.Models.Entity.Model;
 using Repair.Models.Entity.Searchable;
-using Repair.Services;
+using Repair.Api.Services;
 
 namespace Repair.Api.Startup;
 
