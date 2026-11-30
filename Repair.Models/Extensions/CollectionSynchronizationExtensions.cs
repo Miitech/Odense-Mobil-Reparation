@@ -99,10 +99,13 @@ public static class CollectionSynchronizationExtensions
 
     private static void ReplaceItemIfChanged<T>(ObservableCollection<T> collection, T item, int index) where T : class
     {
-        if (!ReferenceEquals(collection[index], item))
+        if (ReferenceEquals(collection[index], item))
         {
-            collection[index] = item;
+            return;
         }
+
+        collection.RemoveAt(index);
+        collection.Insert(index, item);
     }
 
     private static int FindIndex<T>(ObservableCollection<T> collection, int id, int startIndex)

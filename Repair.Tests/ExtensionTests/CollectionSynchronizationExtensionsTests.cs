@@ -92,10 +92,12 @@ public class CollectionSynchronizationExtensionsTests
             // Assert
             collection.Single().Should().BeSameAs(incoming);
             collection.Single().Name.Should().Be("Updated Customer");
-            changes.Should().ContainSingle();
-            changes[0].Action.Should().Be(NotifyCollectionChangedAction.Replace);
+            changes.Select(x => x.Action).Should().Equal(
+                NotifyCollectionChangedAction.Remove, NotifyCollectionChangedAction.Add);
             changes[0].OldItems![0].Should().BeSameAs(current);
-            changes[0].NewItems![0].Should().BeSameAs(incoming);
+            changes[1].NewItems![0].Should().BeSameAs(incoming);
+            changes[0].OldStartingIndex.Should().Be(0);
+            changes[1].NewStartingIndex.Should().Be(0);
         }
 
         [Test]
@@ -133,10 +135,11 @@ public class CollectionSynchronizationExtensionsTests
             // Assert
             collection.Single().Should().BeSameAs(incoming);
             collection.Single().Name.Should().Be("Updated Customer");
-            changes.Select(x => x.Action).Should().BeEquivalentTo<NotifyCollectionChangedAction>([
+            changes.Select(x => x.Action).Should().Equal([
                 NotifyCollectionChangedAction.Remove,
                 NotifyCollectionChangedAction.Remove,
-                NotifyCollectionChangedAction.Replace,
+                NotifyCollectionChangedAction.Remove,
+                NotifyCollectionChangedAction.Add,
             ]);
         }
 
@@ -211,9 +214,10 @@ public class CollectionSynchronizationExtensionsTests
             // Assert
             collection[0].Should().BeSameAs(updated);
             collection[1].Should().BeSameAs(first);
-            changes.Select(x => x.Action).Should().BeEquivalentTo<NotifyCollectionChangedAction>([
+            changes.Select(x => x.Action).Should().Equal([
                 NotifyCollectionChangedAction.Move,
-                NotifyCollectionChangedAction.Replace,
+                NotifyCollectionChangedAction.Remove,
+                NotifyCollectionChangedAction.Add,
             ]);
         }
 
@@ -270,10 +274,11 @@ public class CollectionSynchronizationExtensionsTests
             collection[0].Should().BeSameAs(updated);
             collection[1].Should().BeSameAs(added);
             collection[2].Should().BeSameAs(retained);
-            changes.Select(x => x.Action).Should().BeEquivalentTo<NotifyCollectionChangedAction>([
+            changes.Select(x => x.Action).Should().Equal([
                 NotifyCollectionChangedAction.Remove,
                 NotifyCollectionChangedAction.Move,
-                NotifyCollectionChangedAction.Replace,
+                NotifyCollectionChangedAction.Remove,
+                NotifyCollectionChangedAction.Add,
                 NotifyCollectionChangedAction.Add,
             ]);
         }
@@ -293,7 +298,12 @@ public class CollectionSynchronizationExtensionsTests
 
             // Assert
             collection.Single().Should().BeSameAs(incoming);
-            changes.Select(x => x.Action).Should().Equal(NotifyCollectionChangedAction.Replace);
+            changes.Select(x => x.Action).Should().Equal(
+                NotifyCollectionChangedAction.Remove, NotifyCollectionChangedAction.Add);
+            changes[0].OldItems![0].Should().BeSameAs(current);
+            changes[1].NewItems![0].Should().BeSameAs(incoming);
+            changes[0].OldStartingIndex.Should().Be(0);
+            changes[1].NewStartingIndex.Should().Be(0);
         }
 
         [Test]
@@ -311,7 +321,12 @@ public class CollectionSynchronizationExtensionsTests
 
             // Assert
             collection.Single().Should().BeSameAs(incoming);
-            changes.Select(x => x.Action).Should().Equal(NotifyCollectionChangedAction.Replace);
+            changes.Select(x => x.Action).Should().Equal(
+                NotifyCollectionChangedAction.Remove, NotifyCollectionChangedAction.Add);
+            changes[0].OldItems![0].Should().BeSameAs(current);
+            changes[1].NewItems![0].Should().BeSameAs(incoming);
+            changes[0].OldStartingIndex.Should().Be(0);
+            changes[1].NewStartingIndex.Should().Be(0);
         }
 
         [Test]
