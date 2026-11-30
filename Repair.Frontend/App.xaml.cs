@@ -15,7 +15,11 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
+
+        UnhandledException += OnUnhandledException;
     }
+
+    private ILogger<App>? logger;
 
     private Window? MainWindow { get; set; }
     protected IHost? Host { get; private set; }
@@ -57,6 +61,8 @@ public partial class App : Application
 
             Host = builder.Build();
 
+            logger = Host.Services.GetRequiredService<ILogger<App>>();
+
             ActivateStartingWindow(MainWindow, args);
         }
         catch (Exception exception)
@@ -64,6 +70,17 @@ public partial class App : Application
             Console.WriteLine($"[Startup ERROR] Application launch failed: {exception}");
             throw;
         }
+    }
+
+    private void OnUnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs args)
+    {
+        if (logger is null)
+        {
+            Console.WriteLine($"[Application ERROR] Unhandled exception: {args.Exception}");
+            return;
+        }
+
+        logger.LogCritical(args.Exception, "Unhandled application exception");
     }
 
     private void ActivateStartingWindow(Window mainWindow, LaunchActivatedEventArgs args)

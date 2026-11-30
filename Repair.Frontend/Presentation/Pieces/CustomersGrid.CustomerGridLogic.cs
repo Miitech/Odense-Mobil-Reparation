@@ -1,7 +1,6 @@
 using Repair.Frontend.Services;
 using Repair.Models.Dto.Get;
 using Repair.Models.Api;
-using Microsoft.UI.Dispatching;
 using Repair.Frontend.Abstraction;
 using Repair.Frontend.Extensions;
 using Repair.Frontend.Presentation.Core;
@@ -58,20 +57,24 @@ internal sealed partial class CustomersGrid
                     return;
                 }
 
-                ApplySearchResults(customers, cancellationToken);
+                await ApplySearchResults(customers, cancellationToken);
             }
-            catch (Exception exe)
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
-                logger.LogError(exe, "Exception caught during refresh of Customers");
+                throw;
+            }
+            catch (Exception exception)
+            {
+                logger.LogError(exception, "Exception caught during refresh of Customers");
             }
         }
 
-        private void ApplySearchResults(List<GetCustomerDto> customers, CancellationToken cancellationToken)
+        private Task ApplySearchResults(List<GetCustomerDto> customers, CancellationToken cancellationToken)
         {
             logger.LogInformation("Customer search returned {CustomerCount} customers. Fuzzy search: {UseFuzzySearch}",
                 customers.Count, ViewModel.UseFuzzySearch);
 
-            uiDispatcher.TryEnqueue(() =>
+            return uiDispatcher.Enqueue(() =>
             {
                 if (cancellationToken.IsCancellationRequested)
                 {
@@ -94,9 +97,7 @@ internal sealed partial class CustomersGrid
                 ViewModel.RestoreCustomerSelection();
             });
 
-            logger.LogDebug(
-                "Customers collection updated. New count: {NewCount}, SelectedCustomerId: {SelectedCustomerId}, SelectedCustomer: '{SelectedCustomerName}'",
-                ViewModel.Customers.Count, ViewModel.SelectedCustomerId, ViewModel.SelectedCustomer?.Name);
+            logger.LogDebug("Customers collection updated. New count: {NewCount}", ViewModel.Customers.Count);
         }
 
         internal void CustomerSelectionChanged(object sender, SelectionChangedEventArgs e)

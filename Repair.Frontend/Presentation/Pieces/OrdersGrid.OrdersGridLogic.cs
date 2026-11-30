@@ -1,7 +1,6 @@
 using Repair.Frontend.Services;
 using Repair.Models.Dto.Get;
 using Repair.Models.Api;
-using Microsoft.UI.Dispatching;
 using Repair.Frontend.Abstraction;
 using Repair.Frontend.Extensions;
 using Repair.Frontend.Presentation.Core;
@@ -58,21 +57,25 @@ internal sealed partial class OrdersGrid
                     return;
                 }
 
-                ApplySearchResults(orders, cancellationToken);
+                await ApplySearchResults(orders, cancellationToken);
             }
-            catch (Exception exe)
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
-                logger.LogError(exe, "Exception caught during refresh of Orders");
+                throw;
+            }
+            catch (Exception exception)
+            {
+                logger.LogError(exception, "Exception caught during refresh of Orders");
             }
         }
 
-        private void ApplySearchResults(List<GetOrderDto> orders, CancellationToken cancellationToken)
+        private Task ApplySearchResults(List<GetOrderDto> orders, CancellationToken cancellationToken)
         {
             logger.LogInformation(
                 "Order search returned {OrderCount} orders. CustomerId filter: {CustomerId}, Fuzzy search: {UseFuzzySearch}",
                 orders.Count, ViewModel.CustomerId, ViewModel.UseFuzzySearch);
 
-            uiDispatcher.TryEnqueue(() =>
+            return uiDispatcher.Enqueue(() =>
             {
                 if (cancellationToken.IsCancellationRequested)
                 {
@@ -89,9 +92,11 @@ internal sealed partial class OrdersGrid
 
             int? selectedId = (ViewModel.DataGrid.SelectedItem as GetOrderDto)?.Id;
             orders = ViewModel.DataGrid.ApplyCurrentSort(orders).ToList();
+
             ViewModel.DataGrid.UpdateSelectionSafely(() =>
             {
                 ViewModel.Orders.SynchronizeItems(orders, HaveSameCustomerVersion);
+
                 ViewModel.DataGrid.SelectedItem = selectedId.HasValue
                     ? ViewModel.Orders.FirstOrDefault(x => x.Id == selectedId.Value)
                     : null;
