@@ -5,10 +5,13 @@ using Repair.Models.Dto.Update;
 using Repair.Models.Entity.ComplexSearchable;
 using Repair.Models.Entity.Searchable;
 using Repair.Models.Services.Caching;
+using Repair.Models.Extensions;
 
 namespace Repair.Services.Caching;
 
 public sealed class OrderCache(IOrderApi api) : EntityCache<
     SearchableOrder, ComplexSearchableOrder, AddOrderDto, UpdateOrderDto, GetOrderDto>(api), IOrderCache
 {
+    protected override bool HaveSameVersion(GetOrderDto current, GetOrderDto incoming)
+        => base.HaveSameVersion(current, incoming) && current.Customer.HasSameVersion(incoming.Customer);
 }
