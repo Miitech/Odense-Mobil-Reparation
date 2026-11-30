@@ -69,13 +69,14 @@ internal static class DataGridFactory
         return Create(itemsSource, getBindingPath, getColumnConverter, grid => SortItems(grid, itemsSource));
     }
 
-    private static void SortItems<T>(DataGrid grid, ObservableCollection<T> items)
-        where T : class, IEntityMetadata
+    private static void SortItems<T>(DataGrid grid, ObservableCollection<T> items) where T : class, IEntityMetadata
     {
         object? selectedItem = grid.SelectedItem;
         List<T> sorted = grid.ApplyCurrentSort(items).ToList();
+
         grid.UpdateSelectionSafely(() =>
         {
+            grid.SelectedItem = null;
             items.SynchronizeItems(sorted);
             grid.SelectedItem = selectedItem;
         });
