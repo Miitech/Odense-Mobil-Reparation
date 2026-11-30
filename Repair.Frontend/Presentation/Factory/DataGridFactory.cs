@@ -79,7 +79,17 @@ internal static class DataGridFactory
             grid.SelectedItem = null;
             items.SynchronizeItems(sorted);
             grid.SelectedItem = selectedItem;
+
+            grid.ScrollToSelectedItem();
         });
+    }
+
+    public static void ScrollToSelectedItem(this DataGrid grid)
+    {
+        if (grid.SelectedItem is not null)
+        {
+            grid.ScrollIntoView(grid.SelectedItem, null);
+        }
     }
 
     private static void SortColumnClicked(object? sender, DataGridColumnEventArgs e, Action<DataGrid>? sortItems)

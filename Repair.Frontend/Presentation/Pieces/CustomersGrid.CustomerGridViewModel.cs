@@ -82,7 +82,13 @@ internal sealed partial class CustomersGrid
                     SelectedCustomer = visible;
                 }
 
+                bool selectionChanged = !ReferenceEquals(DataGrid.SelectedItem, visible);
                 DataGrid.SelectedItem = visible;
+
+                if (selectionChanged)
+                {
+                    DataGrid.ScrollToSelectedItem();
+                }
             });
         }
     }
