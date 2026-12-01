@@ -1,4 +1,6 @@
+using Repair.Abstractions.Services;
 using Repair.Models.Api;
+using Repair.Models.Services;
 using Repair.Models.Dto.Add;
 using Repair.Models.Dto.Get;
 using Repair.Models.Dto.Update;
@@ -9,11 +11,32 @@ using Repair.Models.Extensions;
 
 namespace Repair.Services.Caching;
 
-public sealed class OrderCache(IOrderApi api) : EntityCache<
-    SearchableOrder, ComplexSearchableOrder, AddOrderDto, UpdateOrderDto, GetOrderDto>(api), IOrderCache
+public sealed class OrderCache : EntityCache<
+    SearchableOrder, ComplexSearchableOrder, AddOrderDto, UpdateOrderDto, GetOrderDto>, IOrderCache, IDisposable
 {
+    private readonly INotificationService notifications;
+
+    public OrderCache(IOrderApi api, INotificationService notifications) : base(api)
+    {
+        this.notifications = notifications;
+        notifications.CustomerUpdated += InvalidateCustomerOrders;
+        notifications.CustomerDeleted += InvalidateCustomerOrders;
+    }
+
+    private Task InvalidateCustomerOrders(int id)
+    {
+        return InvalidateEntities(order => order.CustomerId == id);
+    }
+
+    public void Dispose()
+    {
+        notifications.CustomerUpdated -= InvalidateCustomerOrders;
+        notifications.CustomerDeleted -= InvalidateCustomerOrders;
+    }
+
     protected override bool HaveSameVersion(GetOrderDto current, GetOrderDto incoming)
         => base.HaveSameVersion(current, incoming) && current.Customer.HasSameVersion(incoming.Customer);
+
     /// <inheritdoc/>
     protected override int CompareFreshness(GetOrderDto current, GetOrderDto incoming)
     {

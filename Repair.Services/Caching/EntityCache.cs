@@ -256,11 +256,11 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
         => await ApplyMutationResults(await api.AddMultiple(dtos));
 
     /// <inheritdoc/>
-    public async Task<TGetDto> UpdateSingle(int id, TUpdateDto dto)
+    public virtual async Task<TGetDto> UpdateSingle(int id, TUpdateDto dto)
         => (await ApplyMutationResults([await api.UpdateSingle(id, dto)])).Single();
 
     /// <inheritdoc/>
-    public async Task DeleteSingle(int id)
+    public virtual async Task DeleteSingle(int id)
     {
         await api.DeleteSingle(id);
         lock (storageLock)
@@ -286,6 +286,24 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
 
         await RefreshViews();
         return result;
+    }
+
+    /// <summary>
+    /// Removes affected canonical entities and invalidates query memberships, including pending reads.
+    /// </summary>
+    protected async Task InvalidateEntities(Func<TGetDto, bool> predicate)
+    {
+        lock (storageLock)
+        {
+            InvalidateQueries();
+            int[] ids = entities.Where(pair => predicate(pair.Value.Entity)).Select(pair => pair.Key).ToArray();
+            foreach (int id in ids)
+            {
+                entities.Remove(id);
+            }
+        }
+
+        await RefreshViews();
     }
 
     /// <summary>

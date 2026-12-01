@@ -10,6 +10,7 @@ using Repair.Models.Dto.Update;
 using Repair.Models.Entity.Searchable;
 using Repair.Models.Entity.ComplexSearchable;
 using Repair.Services.Caching;
+using Repair.Services;
 using Repair.Tests.Shared.Factory;
 
 namespace Repair.Tests.CacheTests;
@@ -27,7 +28,7 @@ public class EntityCacheViewTests
             GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1, "Anna");
             var pending = new TaskCompletionSource<IEnumerable<GetCustomerDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
             api.SetupSequence(x => x.GetAll()).ReturnsAsync(new[] { first, second }).Returns(pending.Task);
-            var cache = new CustomerCache(api.Object);
+            var cache = new CustomerCache(api.Object, new NotificationService());
             await cache.GetAll();
             using var view = cache.CreateView(Dispatch);
 
@@ -57,7 +58,7 @@ public class EntityCacheViewTests
             GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1, "Anna");
             var pending = new TaskCompletionSource<IEnumerable<GetCustomerDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
             api.Setup(x => x.GetAll()).Returns(pending.Task);
-            var cache = new CustomerCache(api.Object);
+            var cache = new CustomerCache(api.Object, new NotificationService());
             using var view = cache.CreateView(Dispatch);
 
             // Act
@@ -86,7 +87,7 @@ public class EntityCacheViewTests
             GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1, "Anna");
             var pending = new TaskCompletionSource<IEnumerable<GetCustomerDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
             api.SetupSequence(x => x.GetAll()).ReturnsAsync(new[] { first, second }).Returns(pending.Task);
-            var cache = new CustomerCache(api.Object);
+            var cache = new CustomerCache(api.Object, new NotificationService());
             await cache.GetAll();
             using var view = cache.CreateView(Dispatch);
             await view.Sort(nameof(GetCustomerDto.Name));
@@ -117,7 +118,7 @@ public class EntityCacheViewTests
             GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1, "Anna");
             var pending = new TaskCompletionSource<IEnumerable<GetCustomerDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
             api.SetupSequence(x => x.GetAll()).ReturnsAsync(new[] { first, second }).Returns(pending.Task);
-            var cache = new CustomerCache(api.Object);
+            var cache = new CustomerCache(api.Object, new NotificationService());
             await cache.GetAll();
             using var view = cache.CreateView(Dispatch);
 
@@ -147,7 +148,7 @@ public class EntityCacheViewTests
             GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1, "Zoe");
             GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1, "Anna");
             api.Setup(x => x.GetAll()).ReturnsAsync(new[] { second, first });
-            var cache = new CustomerCache(api.Object);
+            var cache = new CustomerCache(api.Object, new NotificationService());
             using var left = cache.CreateView(Dispatch);
 
             // Act
@@ -167,7 +168,7 @@ public class EntityCacheViewTests
             GetCustomerDto updated = DtoFactory.CreateGetCustomer(1, 2, "Zoe");
             api.Setup(x => x.GetAll()).ReturnsAsync(new[] { first, second });
             api.Setup(x => x.GetSingle(1)).ReturnsAsync(updated);
-            var cache = new CustomerCache(api.Object);
+            var cache = new CustomerCache(api.Object, new NotificationService());
             using var view = cache.CreateView(Dispatch);
             await view.Refresh();
             await view.Sort(nameof(GetCustomerDto.Name), true);
@@ -190,7 +191,7 @@ public class EntityCacheViewTests
             GetOrderDto updated = DtoFactory.CreateGetOrder(1, 1, DtoFactory.CreateGetCustomer(1, 2, "Zoe"));
             api.Setup(x => x.GetAll()).ReturnsAsync(new[] { first, second });
             api.Setup(x => x.GetSingle(1)).ReturnsAsync(updated);
-            var cache = new OrderCache(api.Object);
+            var cache = new OrderCache(api.Object, new NotificationService());
             using var view = cache.CreateView(Dispatch);
             await view.Refresh();
             await view.Sort($"{nameof(GetOrderDto.Customer)}.{nameof(GetCustomerDto.Name)}", true);
@@ -213,7 +214,7 @@ public class EntityCacheViewTests
             api.Setup(x => x.SearchComplex(It.Is<ComplexSearchableCustomer>(q =>
                 q.Name == "Anna" && q.Searchable.Id == 1))).ReturnsAsync(new[] { first });
             api.Setup(x => x.GetAll()).ReturnsAsync(new[] { first, second });
-            var cache = new CustomerCache(api.Object);
+            var cache = new CustomerCache(api.Object, new NotificationService());
             using var view = cache.CreateView(Dispatch);
             var criteria = new ComplexSearchableCustomer { Name = "Anna", Searchable = new() { Id = 1 } };
             await view.Filter(criteria);
@@ -239,7 +240,7 @@ public class EntityCacheViewTests
             GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1, "Zoe");
             GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1, "Anna");
             api.Setup(x => x.GetAll()).ReturnsAsync(new[] { second, first });
-            var cache = new CustomerCache(api.Object);
+            var cache = new CustomerCache(api.Object, new NotificationService());
             using var left = cache.CreateView(Dispatch);
             using var right = cache.CreateView(Dispatch);
             await left.Refresh();
@@ -262,7 +263,7 @@ public class EntityCacheViewTests
             GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1, "Zoe");
             GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1, "Anna");
             api.Setup(x => x.GetAll()).ReturnsAsync(new[] { second, first });
-            var cache = new CustomerCache(api.Object);
+            var cache = new CustomerCache(api.Object, new NotificationService());
             using var left = cache.CreateView(Dispatch);
             await left.Refresh();
             await left.Sort(nameof(GetCustomerDto.Name));
@@ -284,7 +285,7 @@ public class EntityCacheViewTests
             GetOrderDto second = DtoFactory.CreateGetOrder(2, 1, customer);
             first.BorrowedDevice = "Phone";
             api.Setup(x => x.GetAll()).ReturnsAsync(new[] { first, second });
-            var cache = new OrderCache(api.Object);
+            var cache = new OrderCache(api.Object, new NotificationService());
             using var view = cache.CreateView(Dispatch);
             await view.Refresh();
 
@@ -308,7 +309,7 @@ public class EntityCacheViewTests
             var pending = new TaskCompletionSource<IEnumerable<GetCustomerDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
             var criteria = new SearchableCustomer { Name = "Zoe" };
             api.SetupSequence(x => x.Search(It.IsAny<SearchableCustomer>())).ReturnsAsync(new[] { first }).Returns(pending.Task);
-            var cache = new CustomerCache(api.Object);
+            var cache = new CustomerCache(api.Object, new NotificationService());
             await cache.Search(criteria);
             using var view = cache.CreateView(Dispatch);
 
@@ -339,7 +340,7 @@ public class EntityCacheViewTests
             var pending = new TaskCompletionSource<IEnumerable<GetCustomerDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
             var criteria = new ComplexSearchableCustomer { Name = "Zoe" };
             api.SetupSequence(x => x.SearchComplex(It.IsAny<ComplexSearchableCustomer>())).ReturnsAsync(new[] { first }).Returns(pending.Task);
-            var cache = new CustomerCache(api.Object);
+            var cache = new CustomerCache(api.Object, new NotificationService());
             await cache.SearchComplex(criteria);
             using var view = cache.CreateView(Dispatch);
 
@@ -371,7 +372,7 @@ public class EntityCacheViewTests
             var criteria = new SearchableCustomer { Name = "Anna" };
             api.Setup(x => x.GetAll()).ReturnsAsync(new[] { first, second });
             api.Setup(x => x.Search(It.IsAny<SearchableCustomer>())).Returns(pending.Task);
-            var cache = new CustomerCache(api.Object);
+            var cache = new CustomerCache(api.Object, new NotificationService());
             using var view = cache.CreateView(Dispatch);
             await view.Refresh();
 
@@ -403,7 +404,7 @@ public class EntityCacheViewTests
             var criteria = new SearchableCustomer { Name = "Anna" };
             api.Setup(x => x.GetAll()).ReturnsAsync(new[] { first, second });
             api.SetupSequence(x => x.Search(It.IsAny<SearchableCustomer>())).ReturnsAsync(Array.Empty<GetCustomerDto>()).Returns(pending.Task);
-            var cache = new CustomerCache(api.Object);
+            var cache = new CustomerCache(api.Object, new NotificationService());
             await cache.Search(criteria);
             using var view = cache.CreateView(Dispatch);
             await view.Refresh();
@@ -435,7 +436,7 @@ public class EntityCacheViewTests
             api.Setup(x => x.GetAll()).ReturnsAsync(new[] { second, first });
             api.Setup(x => x.Search(It.Is<SearchableCustomer>(q => q.Name == "Anna")))
                 .ReturnsAsync(new[] { second });
-            var cache = new CustomerCache(api.Object);
+            var cache = new CustomerCache(api.Object, new NotificationService());
             using var left = cache.CreateView(Dispatch);
             using var right = cache.CreateView(Dispatch);
             await left.Refresh();
@@ -463,7 +464,7 @@ public class EntityCacheViewTests
             GetCustomerDto updated = DtoFactory.CreateGetCustomer(1, 2);
             api.Setup(x => x.GetAll()).ReturnsAsync(new[] { first });
             api.Setup(x => x.GetSingle(1)).ReturnsAsync(updated);
-            var cache = new CustomerCache(api.Object);
+            var cache = new CustomerCache(api.Object, new NotificationService());
             using var view = cache.CreateView(Dispatch);
             await view.Refresh();
             view.Dispose();
@@ -488,7 +489,7 @@ public class EntityCacheViewTests
             var pending = new TaskCompletionSource<IEnumerable<GetCustomerDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
             api.SetupSequence(x => x.GetAll()).ReturnsAsync(new[] { first, second }).Returns(pending.Task);
             api.Setup(x => x.Search(It.IsAny<SearchableCustomer>())).ReturnsAsync(new[] { first });
-            var cache = new CustomerCache(api.Object);
+            var cache = new CustomerCache(api.Object, new NotificationService());
             await cache.GetAll();
             using var view = cache.CreateView(Dispatch);
             await view.Filter(new SearchableCustomer { Name = "Zoe" });
@@ -520,7 +521,7 @@ public class EntityCacheViewTests
             api.Setup(x => x.SearchComplex(It.Is<ComplexSearchableCustomer>(q =>
                 q.Name == "Anna" && q.Searchable.Id == 1))).ReturnsAsync(new[] { first });
             api.Setup(x => x.GetAll()).ReturnsAsync(new[] { first, second });
-            var cache = new CustomerCache(api.Object);
+            var cache = new CustomerCache(api.Object, new NotificationService());
             using var view = cache.CreateView(Dispatch);
             var criteria = new ComplexSearchableCustomer { Name = "Anna", Searchable = new() { Id = 1 } };
             await view.Filter(criteria);
@@ -546,7 +547,7 @@ public class EntityCacheViewTests
             var dto = new UpdateCustomerDto();
             api.Setup(x => x.GetAll()).ReturnsAsync(new[] { first });
             api.Setup(x => x.UpdateSingle(1, dto)).ReturnsAsync(updated);
-            var cache = new CustomerCache(api.Object);
+            var cache = new CustomerCache(api.Object, new NotificationService());
             using var view = cache.CreateView(Dispatch);
             await view.Refresh();
 
@@ -567,7 +568,7 @@ public class EntityCacheViewTests
             GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1);
             api.Setup(x => x.GetAll()).ReturnsAsync(new[] { first, second });
             api.Setup(x => x.DeleteSingle(1)).Returns(Task.CompletedTask);
-            var cache = new CustomerCache(api.Object);
+            var cache = new CustomerCache(api.Object, new NotificationService());
             using var view = cache.CreateView(Dispatch);
             await view.Refresh();
 

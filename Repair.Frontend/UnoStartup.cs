@@ -1,7 +1,12 @@
 using Repair.Frontend.Settings;
+using Repair.Models.Services;
+using Repair.Models.Services.Caching;
+using Repair.Services;
+using Repair.Services.Caching;
 using System.Text.Json;
 using Microsoft.UI.Dispatching;
 using Repair.Abstractions.Api;
+using Repair.Abstractions.Services;
 using Repair.Frontend.Abstraction;
 using Repair.Frontend.NavigationRegions;
 using Repair.Frontend.Services;
@@ -57,6 +62,10 @@ internal class UnoStartup : ModularStartup<IApplicationBuilder>
     protected override void ConfigureServices(IServiceCollection services)
     {
         base.ConfigureServices(services);
+
+        services.AddSingleton<INotificationService, NotificationService>();
+        services.AddSingleton<ICustomerCache, CustomerCache>();
+        services.AddSingleton<IOrderCache, OrderCache>();
 
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddTransient<IReportApi, ReportApiAdapter>();
