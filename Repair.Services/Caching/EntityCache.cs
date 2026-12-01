@@ -21,15 +21,19 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
     where TUpdateDto : class, IUpdateDto
     where TGetDto : class, IGetDto
 {
-    private readonly Dictionary<int, TGetDto> entities = new();
+    private readonly Dictionary<int, CachedEntity> entities = new();
     private readonly Lock storageLock = new();
 
     // Query membership is independent of canonical entity storage.
-    private int[]? allResultIds;
-    private readonly Dictionary<TSearchable, int[]> searchResults = new();
-    private readonly Dictionary<TComplexSearchable, int[]> complexSearchResults = new();
+    private long requestSequence;
+    private CachedQuery? allResults;
+    private readonly Dictionary<TSearchable, CachedQuery> searchResults = new();
+    private readonly Dictionary<TComplexSearchable, CachedQuery> complexSearchResults = new();
 
     private readonly HashSet<EntityCacheView<TSearchable, TComplexSearchable, TGetDto>> views = new();
+
+    private sealed record CachedEntity(TGetDto Entity, long RequestSequence);
+    private sealed record CachedQuery(int[] EntityIds, long RequestSequence);
 
     /// <inheritdoc/>
     public IEntityCacheView<TSearchable, TComplexSearchable, TGetDto> CreateView(Func<Action, Task> dispatch)
@@ -65,7 +69,7 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
     {
         lock (storageLock)
         {
-            return new Dictionary<int, TGetDto>(entities);
+            return entities.ToDictionary(pair => pair.Key, pair => pair.Value.Entity);
         }
     }
 
@@ -89,27 +93,36 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
     /// <inheritdoc/>
     public async Task<TGetDto> GetSingle(int id)
     {
-        TGetDto result = SynchronizeEntity(await api.GetSingle(id));
+        long sequence = Interlocked.Increment(ref requestSequence);
+        TGetDto result = SynchronizeEntity(await api.GetSingle(id), sequence);
         await RefreshViews();
         return result;
     }
 
     /// <inheritdoc/>
     public async Task<IEnumerable<TGetDto>> GetAll()
-        => await SynchronizeResults(await api.GetAll(), ids => allResultIds = ids);
+        {
+        long sequence = Interlocked.Increment(ref requestSequence);
+        return await SynchronizeResults(await api.GetAll(), sequence,
+            () => allResults, query => allResults = query);
+    }
 
     /// <inheritdoc/>
     public async Task<IEnumerable<TGetDto>> Search(TSearchable searchable)
     {
         TSearchable snapshot = searchable.DeepClone();
-        return await SynchronizeResults(await api.Search(snapshot), ids => searchResults[snapshot] = ids);
+        long sequence = Interlocked.Increment(ref requestSequence);
+        return await SynchronizeResults(await api.Search(snapshot), sequence,
+            () => searchResults.GetValueOrDefault(snapshot), query => searchResults[snapshot] = query);
     }
 
     /// <inheritdoc/>
     public async Task<IEnumerable<TGetDto>> SearchComplex(TComplexSearchable searchable)
     {
         TComplexSearchable snapshot = searchable.DeepClone();
-        return await SynchronizeResults(await api.SearchComplex(snapshot), ids => complexSearchResults[snapshot] = ids);
+        long sequence = Interlocked.Increment(ref requestSequence);
+        return await SynchronizeResults(await api.SearchComplex(snapshot), sequence,
+            () => complexSearchResults.GetValueOrDefault(snapshot), query => complexSearchResults[snapshot] = query);
     }
 
     /// <inheritdoc/>
@@ -117,7 +130,7 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
     {
         lock (storageLock)
         {
-            return ResolveResults(allResultIds);
+            return ResolveResults(allResults);
         }
     }
 
@@ -146,24 +159,31 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
     /// Called under the storage lock. Null represents an unknown query; an empty array represents a known empty result.
     /// Missing canonical IDs are omitted. The returned array is independent of internal membership storage.
     /// </remarks>
-    private IReadOnlyList<TGetDto>? ResolveResults(int[]? ids)
-        => ids?.Where(entities.ContainsKey).Select(id => entities[id]).ToArray();
+    private IReadOnlyList<TGetDto>? ResolveResults(CachedQuery? query)
+        => query?.EntityIds.Where(entities.ContainsKey).Select(id => entities[id].Entity).ToArray();
 
     /// <summary>
-    /// Synchronizes API results and records their query membership atomically before notifying active views.
+    /// Synchronizes canonical entities and accepts query membership only from a non-older request.
     /// </summary>
     /// <remarks>
-    /// Stores IDs rather than DTO references, so subsequent canonical replacements are visible in cached queries.
-    /// The membership callback executes under the storage lock. No lock is held while awaiting view updates.
-    /// Response ordering is not yet protected against older concurrent requests.
+    /// Older responses can still contribute fresh entities. Callers receive the accepted membership,
+    /// resolved to canonical references. The lock is released before notifying views.
     /// </remarks>
-    private async Task<IEnumerable<TGetDto>> SynchronizeResults(IEnumerable<TGetDto> incoming, Action<int[]> storeMembership)
+    private async Task<IEnumerable<TGetDto>> SynchronizeResults(IEnumerable<TGetDto> incoming, long sequence,
+        Func<CachedQuery?> getMembership, Action<CachedQuery> storeMembership)
     {
-        IEnumerable<TGetDto> result;
+        IReadOnlyList<TGetDto> result;
         lock (storageLock)
         {
-            result = SynchronizeEntities(incoming);
-            storeMembership(result.Select(item => item.Id).ToArray());
+            int[] ids = incoming.Select(item => SynchronizeEntity(item, sequence).Id).ToArray();
+            CachedQuery? membership = getMembership();
+            if (membership is null || sequence >= membership.RequestSequence)
+            {
+                membership = new CachedQuery(ids, sequence);
+                storeMembership(membership);
+            }
+
+            result = ResolveResults(membership)!;
         }
 
         await RefreshViews();
@@ -180,36 +200,39 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
         => current.HasSameVersion(incoming);
 
     /// <summary>
-    /// Reuses the stored instance when versions match; otherwise stores the incoming instance under its ID.
+    /// Compares incoming and current backend timestamps. Positive means the incoming entity is newer.
     /// </summary>
-    /// <remarks>
-    /// The storage lock protects dictionary access, but does not establish chronological ordering of API responses.
-    /// </remarks>
-    private TGetDto SynchronizeEntity(TGetDto incoming)
-    {
-        lock (storageLock)
-        {
-            if (entities.TryGetValue(incoming.Id, out TGetDto? current) && HaveSameVersion(current, incoming))
-            {
-                return current;
-            }
-
-            entities[incoming.Id] = incoming;
-            return incoming;
-        }
-    }
+    protected virtual int CompareFreshness(TGetDto current, TGetDto incoming)
+        => incoming.UpdatedDateTime.CompareTo(current.UpdatedDateTime);
 
     /// <summary>
-    /// Synchronizes a batch of entities under one storage lock while preserving input order.
+    /// Accepts newer entity data, using request sequence to break timestamp ties.
     /// </summary>
     /// <remarks>
-    /// Materializes the results before releasing the lock. SynchronizeEntity can reacquire the same lock on the executing thread.
+    /// Equal versions preserve the canonical reference. Sequence tracking belongs to the accepted
+    /// timestamp, so a newer timestamp starts a new ordering baseline.
     /// </remarks>
-    private IEnumerable<TGetDto> SynchronizeEntities(IEnumerable<TGetDto> incoming)
+    private TGetDto SynchronizeEntity(TGetDto incoming, long sequence)
     {
         lock (storageLock)
         {
-            return incoming.Select(SynchronizeEntity).ToList();
+            if (entities.TryGetValue(incoming.Id, out CachedEntity? current))
+            {
+                int freshness = CompareFreshness(current.Entity, incoming);
+                if (freshness < 0 || (freshness == 0 && sequence < current.RequestSequence))
+                {
+                    return current.Entity;
+                }
+
+                if (freshness == 0 && HaveSameVersion(current.Entity, incoming))
+                {
+                    entities[incoming.Id] = new CachedEntity(current.Entity, sequence);
+                    return current.Entity;
+                }
+            }
+
+            entities[incoming.Id] = new CachedEntity(incoming, sequence);
+            return incoming;
         }
     }
 

@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Moq;
@@ -17,12 +18,163 @@ public class EntityCacheTests
     public class GetSingle
     {
         [Test]
+        public async Task WithOlderRequestCompletingLast_RetainsNewerResponse()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1);
+            GetCustomerDto second = DtoFactory.CreateGetCustomer(1, 2);
+
+            second.UpdatedDateTime = first.UpdatedDateTime;
+
+            var pending = new TaskCompletionSource<GetCustomerDto>(TaskCreationOptions.RunContinuationsAsynchronously);
+            api.SetupSequence(x => x.GetSingle(1)).Returns(pending.Task).ReturnsAsync(second);
+            var cache = new CustomerCache(api.Object);
+            Task<GetCustomerDto> older = cache.GetSingle(1);
+
+            // Act
+            await cache.GetSingle(1);
+            pending.SetResult(first);
+            GetCustomerDto result = await older;
+
+            // Assert
+            result.Should().BeSameAs(second);
+        }
+
+        [Test]
+        public async Task WithNewerTimestampFromOlderRequest_AcceptsNewerTimestamp()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1);
+            GetCustomerDto second = DtoFactory.CreateGetCustomer(1, 2);
+            first.UpdatedDateTime = new DateTime(2026, 12, 1, 12, 0, 0);
+            second.UpdatedDateTime = first.UpdatedDateTime.AddMinutes(-1);
+
+            var pending = new TaskCompletionSource<GetCustomerDto>(TaskCreationOptions.RunContinuationsAsynchronously);
+            api.SetupSequence(x => x.GetSingle(1)).Returns(pending.Task).ReturnsAsync(second);
+            var cache = new CustomerCache(api.Object);
+            Task<GetCustomerDto> older = cache.GetSingle(1);
+
+            // Act
+            await cache.GetSingle(1);
+            pending.SetResult(first);
+            GetCustomerDto result = await older;
+
+            // Assert
+            result.Should().BeSameAs(first);
+        }
+
+        [Test]
+        public async Task WithOlderTimestampFromNewerRequest_RetainsNewerTimestamp()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1);
+            GetCustomerDto second = DtoFactory.CreateGetCustomer(1, 2);
+            first.UpdatedDateTime = new DateTime(2026, 12, 1, 12, 0, 0);
+            second.UpdatedDateTime = first.UpdatedDateTime.AddMinutes(-1);
+
+            var pending = new TaskCompletionSource<GetCustomerDto>(TaskCreationOptions.RunContinuationsAsynchronously);
+            api.SetupSequence(x => x.GetSingle(1)).Returns(pending.Task).ReturnsAsync(second);
+            var cache = new CustomerCache(api.Object);
+            Task<GetCustomerDto> older = cache.GetSingle(1);
+
+            // Act
+            pending.SetResult(first);
+            await older;
+            GetCustomerDto result = await cache.GetSingle(1);
+
+            // Assert
+            result.Should().BeSameAs(first);
+        }
+
+        [Test]
+        public async Task WithUnchangedVersion_AdvancesRequestSequence()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1);
+            GetCustomerDto stale = DtoFactory.CreateGetCustomer(1, 2);
+            GetCustomerDto unchanged = DtoFactory.CreateGetCustomer(1, 1);
+            stale.UpdatedDateTime = first.UpdatedDateTime;
+            unchanged.UpdatedDateTime = first.UpdatedDateTime;
+
+            var pending = new TaskCompletionSource<GetCustomerDto>(TaskCreationOptions.RunContinuationsAsynchronously);
+            api.SetupSequence(x => x.GetSingle(1)).ReturnsAsync(first).Returns(pending.Task).ReturnsAsync(unchanged);
+            var cache = new CustomerCache(api.Object);
+            await cache.GetSingle(1);
+            Task<GetCustomerDto> older = cache.GetSingle(1);
+
+            // Act
+            await cache.GetSingle(1);
+            pending.SetResult(stale);
+            GetCustomerDto result = await older;
+
+            // Assert
+            result.Should().BeSameAs(first);
+        }
+
+        [Test]
+        public async Task WithNewerNestedCustomer_AcceptsOlderRequest()
+        {
+            // Arrange
+            var api = new Mock<IOrderApi>(MockBehavior.Strict);
+            GetOrderDto first = DtoFactory.CreateGetOrder(1, 1, DtoFactory.CreateGetCustomer(2, 1));
+            GetOrderDto second = DtoFactory.CreateGetOrder(1, 2, DtoFactory.CreateGetCustomer(2, 2));
+            second.UpdatedDateTime = first.UpdatedDateTime;
+            first.Customer.UpdatedDateTime = new DateTime(2026, 12, 1);
+            second.Customer.UpdatedDateTime = first.Customer.UpdatedDateTime.AddMinutes(-1);
+
+            var pending = new TaskCompletionSource<GetOrderDto>(TaskCreationOptions.RunContinuationsAsynchronously);
+            api.SetupSequence(x => x.GetSingle(1)).Returns(pending.Task).ReturnsAsync(second);
+            var cache = new OrderCache(api.Object);
+            Task<GetOrderDto> older = cache.GetSingle(1);
+
+            // Act
+            await cache.GetSingle(1);
+            pending.SetResult(first);
+            GetOrderDto result = await older;
+
+            // Assert
+            result.Should().BeSameAs(first);
+        }
+
+        [Test]
+        public async Task WithNewerOrder_PrioritizesOrderTimestamp()
+        {
+            // Arrange
+            var api = new Mock<IOrderApi>(MockBehavior.Strict);
+            GetOrderDto first = DtoFactory.CreateGetOrder(1, 1, DtoFactory.CreateGetCustomer(2, 1));
+            GetOrderDto second = DtoFactory.CreateGetOrder(1, 2, DtoFactory.CreateGetCustomer(2, 2));
+            first.UpdatedDateTime = new DateTime(2026, 12, 1);
+            second.UpdatedDateTime = first.UpdatedDateTime.AddMinutes(-1);
+            second.Customer.UpdatedDateTime = new DateTime(2026, 12, 1);
+            first.Customer.UpdatedDateTime = second.Customer.UpdatedDateTime.AddMinutes(-1);
+
+            var pending = new TaskCompletionSource<GetOrderDto>(TaskCreationOptions.RunContinuationsAsynchronously);
+            api.SetupSequence(x => x.GetSingle(1)).Returns(pending.Task).ReturnsAsync(second);
+            var cache = new OrderCache(api.Object);
+            Task<GetOrderDto> older = cache.GetSingle(1);
+
+            // Act
+            await cache.GetSingle(1);
+            pending.SetResult(first);
+            GetOrderDto result = await older;
+
+            // Assert
+            result.Should().BeSameAs(first);
+        }
+
+        [Test]
         public async Task WithUnchangedVersion_RetainsReference()
         {
             // Arrange
             var api = new Mock<ICustomerApi>(MockBehavior.Strict);
             GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1);
             GetCustomerDto second = DtoFactory.CreateGetCustomer(1, 1);
+            second.UpdatedDateTime = first.UpdatedDateTime;
+
             api.SetupSequence(x => x.GetSingle(1)).ReturnsAsync(first).ReturnsAsync(second);
             var cache = new CustomerCache(api.Object);
 
@@ -42,6 +194,8 @@ public class EntityCacheTests
             var api = new Mock<ICustomerApi>(MockBehavior.Strict);
             GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1);
             GetCustomerDto second = DtoFactory.CreateGetCustomer(1, 2);
+            second.UpdatedDateTime = first.UpdatedDateTime;
+
             api.SetupSequence(x => x.GetSingle(1)).ReturnsAsync(first).ReturnsAsync(second);
             var cache = new CustomerCache(api.Object);
             await cache.GetSingle(1);
@@ -60,6 +214,9 @@ public class EntityCacheTests
             var api = new Mock<IOrderApi>(MockBehavior.Strict);
             GetOrderDto first = DtoFactory.CreateGetOrder(1, 1, DtoFactory.CreateGetCustomer(2, 1));
             GetOrderDto second = DtoFactory.CreateGetOrder(1, 1, DtoFactory.CreateGetCustomer(2, 2));
+            second.UpdatedDateTime = first.UpdatedDateTime;
+            second.Customer.UpdatedDateTime = first.Customer.UpdatedDateTime;
+
             api.SetupSequence(x => x.GetSingle(1)).ReturnsAsync(first).ReturnsAsync(second);
             var cache = new OrderCache(api.Object);
             await cache.GetSingle(1);
@@ -78,6 +235,9 @@ public class EntityCacheTests
             var api = new Mock<IOrderApi>(MockBehavior.Strict);
             GetOrderDto first = DtoFactory.CreateGetOrder(1, 1, DtoFactory.CreateGetCustomer(2, 1));
             GetOrderDto second = DtoFactory.CreateGetOrder(1, 1, DtoFactory.CreateGetCustomer(2, 1));
+            second.UpdatedDateTime = first.UpdatedDateTime;
+            second.Customer.UpdatedDateTime = first.Customer.UpdatedDateTime;
+
             api.SetupSequence(x => x.GetSingle(1)).ReturnsAsync(first).ReturnsAsync(second);
             var cache = new OrderCache(api.Object);
             await cache.GetSingle(1);
@@ -90,17 +250,131 @@ public class EntityCacheTests
         }
     }
 
+    public class GetAll
+    {
+        [Test]
+        public async Task WithNewerFailedRequest_AcceptsOlderSuccessfulResponse()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1);
+            var pending =
+                new TaskCompletionSource<IEnumerable<GetCustomerDto>>(
+                    TaskCreationOptions.RunContinuationsAsynchronously);
+            api.SetupSequence(x => x.GetAll()).Returns(pending.Task).ThrowsAsync(new InvalidOperationException());
+            var cache = new CustomerCache(api.Object);
+            Task<IEnumerable<GetCustomerDto>> older = cache.GetAll();
+
+            // Act
+            Func<Task> failed = async () => await cache.GetAll();
+            await failed.Should().ThrowAsync<InvalidOperationException>();
+            pending.SetResult(new[] {first,});
+            await older;
+
+            // Assert
+            cache.GetCached().Should().ContainSingle().Which.Should().BeSameAs(first);
+        }
+
+        [Test]
+        public async Task WithOlderResponseCompletingLast_RetainsNewerMembership()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1);
+            GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1);
+
+            var pending =
+                new TaskCompletionSource<IEnumerable<GetCustomerDto>>(
+                    TaskCreationOptions.RunContinuationsAsynchronously);
+            api.SetupSequence(x => x.GetAll()).Returns(pending.Task).ReturnsAsync(new[] {second,});
+            GetCustomerDto unchanged = DtoFactory.CreateGetCustomer(1, 1);
+            unchanged.UpdatedDateTime = first.UpdatedDateTime;
+            api.Setup(x => x.GetSingle(1)).ReturnsAsync(unchanged);
+            var cache = new CustomerCache(api.Object);
+            Task<IEnumerable<GetCustomerDto>> older = cache.GetAll();
+
+            // Act
+            await cache.GetAll();
+            pending.SetResult(new[] {first,});
+            var result = await older;
+            GetCustomerDto retained = await cache.GetSingle(1);
+
+            // Assert
+            result.Should().ContainSingle().Which.Should().BeSameAs(second);
+            cache.GetCached().Should().ContainSingle().Which.Should().BeSameAs(second);
+            retained.Should().BeSameAs(first);
+        }
+    }
+
     public class Search
     {
+        [Test]
+        public async Task WithDifferentCriteriaCompletingOutOfOrder_RetainsIndependentMembership()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            var anna = new SearchableCustomer {Name = "Anna",};
+            var peter = new SearchableCustomer {Name = "Peter",};
+            GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1, "Anna");
+            GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1, "Peter");
+            var pending =
+                new TaskCompletionSource<IEnumerable<GetCustomerDto>>(
+                    TaskCreationOptions.RunContinuationsAsynchronously);
+            api.Setup(x => x.Search(anna)).Returns(pending.Task);
+            api.Setup(x => x.Search(peter)).ReturnsAsync(new[] {second,});
+            var cache = new CustomerCache(api.Object);
+            Task<IEnumerable<GetCustomerDto>> older = cache.Search(anna);
+
+            // Act
+            await cache.Search(peter);
+            pending.SetResult(new[] {first,});
+            await older;
+
+            // Assert
+            cache.GetCached(anna).Should().ContainSingle().Which.Should().BeSameAs(first);
+            cache.GetCached(peter).Should().ContainSingle().Which.Should().BeSameAs(second);
+        }
+
+        [Test]
+        public async Task WithOlderResponseCompletingLast_RetainsNewerMembership()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1);
+            GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1);
+            var criteria = new SearchableCustomer();
+            var pending =
+                new TaskCompletionSource<IEnumerable<GetCustomerDto>>(
+                    TaskCreationOptions.RunContinuationsAsynchronously);
+            api.SetupSequence(x => x.Search(criteria)).Returns(pending.Task).ReturnsAsync(new[] {second,});
+            GetCustomerDto unchanged = DtoFactory.CreateGetCustomer(1, 1);
+            unchanged.UpdatedDateTime = first.UpdatedDateTime;
+            api.Setup(x => x.GetSingle(1)).ReturnsAsync(unchanged);
+            var cache = new CustomerCache(api.Object);
+            Task<IEnumerable<GetCustomerDto>> older = cache.Search(criteria);
+
+            // Act
+            await cache.Search(criteria);
+            pending.SetResult(new[] {first,});
+            var result = await older;
+            GetCustomerDto retained = await cache.GetSingle(1);
+
+            // Assert
+            result.Should().ContainSingle().Which.Should().BeSameAs(second);
+            cache.GetCached(criteria).Should().ContainSingle().Which.Should().BeSameAs(second);
+            retained.Should().BeSameAs(first);
+        }
+
         [Test]
         public async Task WithMissingEntity_RetainsCanonicalReference()
         {
             // Arrange
             var api = new Mock<ICustomerApi>(MockBehavior.Strict);
             GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1);
+            GetCustomerDto unchanged = DtoFactory.CreateGetCustomer(1, 1);
+            unchanged.UpdatedDateTime = first.UpdatedDateTime;
             var searchable = new SearchableCustomer();
-            api.SetupSequence(x => x.GetSingle(1)).ReturnsAsync(first)
-                .ReturnsAsync(DtoFactory.CreateGetCustomer(1, 1));
+            api.SetupSequence(x => x.GetSingle(1)).ReturnsAsync(first).ReturnsAsync(unchanged);
             api.Setup(x => x.Search(searchable)).ReturnsAsync(Array.Empty<GetCustomerDto>());
             var cache = new CustomerCache(api.Object);
             await cache.GetSingle(1);
@@ -122,7 +396,7 @@ public class EntityCacheTests
             GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1);
             GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1);
             var criteria = new SearchableCustomer();
-            api.SetupSequence(x => x.Search(criteria)).ReturnsAsync(new[] { first }).ReturnsAsync(new[] { second });
+            api.SetupSequence(x => x.Search(criteria)).ReturnsAsync(new[] {first,}).ReturnsAsync(new[] {second,});
             var cache = new CustomerCache(api.Object);
             await cache.Search(criteria);
 
@@ -138,17 +412,51 @@ public class EntityCacheTests
     public class SearchComplex
     {
         [Test]
+        public async Task WithOlderResponseCompletingLast_RetainsNewerMembership()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1);
+            GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1);
+            var criteria = new ComplexSearchableCustomer();
+            var pending =
+                new TaskCompletionSource<IEnumerable<GetCustomerDto>>(
+                    TaskCreationOptions.RunContinuationsAsynchronously);
+            api.SetupSequence(x => x.SearchComplex(criteria)).Returns(pending.Task).ReturnsAsync(new[] {second,});
+            GetCustomerDto unchanged = DtoFactory.CreateGetCustomer(1, 1);
+            unchanged.UpdatedDateTime = first.UpdatedDateTime;
+            api.Setup(x => x.GetSingle(1)).ReturnsAsync(unchanged);
+            var cache = new CustomerCache(api.Object);
+            Task<IEnumerable<GetCustomerDto>> older = cache.SearchComplex(criteria);
+
+            // Act
+            await cache.SearchComplex(criteria);
+            pending.SetResult(new[] {first,});
+            var result = await older;
+            GetCustomerDto retained = await cache.GetSingle(1);
+
+            // Assert
+            result.Should().ContainSingle().Which.Should().BeSameAs(second);
+            cache.GetCached(criteria).Should().ContainSingle().Which.Should().BeSameAs(second);
+            retained.Should().BeSameAs(first);
+        }
+
+        [Test]
         public async Task AfterGetAll_ReusesCanonicalReferencesInResultOrder()
         {
             // Arrange
             var api = new Mock<ICustomerApi>(MockBehavior.Strict);
             GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1);
             GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1);
+            GetCustomerDto unchangedFirst = DtoFactory.CreateGetCustomer(1, 1);
+            GetCustomerDto unchangedSecond = DtoFactory.CreateGetCustomer(2, 1);
+            unchangedFirst.UpdatedDateTime = first.UpdatedDateTime;
+            unchangedSecond.UpdatedDateTime = second.UpdatedDateTime;
             var searchable = new ComplexSearchableCustomer();
-            api.Setup(x => x.GetAll()).ReturnsAsync(new[] { first, second });
+            api.Setup(x => x.GetAll()).ReturnsAsync(new[] {first, second,});
             api.Setup(x => x.SearchComplex(searchable)).ReturnsAsync(new[]
             {
-                DtoFactory.CreateGetCustomer(2, 1), DtoFactory.CreateGetCustomer(1, 1),
+                unchangedSecond, unchangedFirst,
             });
             var cache = new CustomerCache(api.Object);
             await cache.GetAll();
@@ -208,7 +516,8 @@ public class EntityCacheTests
             GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1);
             GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1);
             GetCustomerDto updated = DtoFactory.CreateGetCustomer(1, 2);
-            api.Setup(x => x.GetAll()).ReturnsAsync(new[] { second, first });
+            updated.UpdatedDateTime = first.UpdatedDateTime.AddMinutes(1);
+            api.Setup(x => x.GetAll()).ReturnsAsync(new[] {second, first,});
             api.Setup(x => x.GetSingle(1)).ReturnsAsync(updated);
             var cache = new CustomerCache(api.Object);
             await cache.GetAll();
@@ -231,17 +540,17 @@ public class EntityCacheTests
             var api = new Mock<ICustomerApi>(MockBehavior.Strict);
             GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1, "Anna");
             GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1, "Peter");
-            var anna = new SearchableCustomer { Name = "Anna" };
-            var peter = new SearchableCustomer { Name = "Peter" };
-            api.Setup(x => x.Search(anna)).ReturnsAsync(new[] { first });
-            api.Setup(x => x.Search(peter)).ReturnsAsync(new[] { second });
+            var anna = new SearchableCustomer {Name = "Anna",};
+            var peter = new SearchableCustomer {Name = "Peter",};
+            api.Setup(x => x.Search(anna)).ReturnsAsync(new[] {first,});
+            api.Setup(x => x.Search(peter)).ReturnsAsync(new[] {second,});
             var cache = new CustomerCache(api.Object);
             await cache.Search(anna);
             await cache.Search(peter);
 
             // Act
-            var firstResult = cache.GetCached(new SearchableCustomer { Name = "Anna" });
-            var secondResult = cache.GetCached(new SearchableCustomer { Name = "Peter" });
+            var firstResult = cache.GetCached(new SearchableCustomer {Name = "Anna",});
+            var secondResult = cache.GetCached(new SearchableCustomer {Name = "Peter",});
 
             // Assert
             firstResult.Should().ContainSingle().Which.Should().BeSameAs(first);
@@ -255,16 +564,19 @@ public class EntityCacheTests
             // Arrange
             var api = new Mock<ICustomerApi>(MockBehavior.Strict);
             GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1, "Anna");
-            var criteria = new ComplexSearchableCustomer { Name = "Anna", Searchable = new() { Id = 1 } };
-            api.Setup(x => x.SearchComplex(It.Is<ComplexSearchableCustomer>(q => q.Name == "Anna" && q.Searchable.Id == 1)))
-                .ReturnsAsync(new[] { first });
+            var criteria = new ComplexSearchableCustomer
+                {Name = "Anna", Searchable = new SearchableCustomer {Id = 1,},};
+            api.Setup(x =>
+                    x.SearchComplex(It.Is<ComplexSearchableCustomer>(q => q.Name == "Anna" && q.Searchable.Id == 1)))
+                .ReturnsAsync(new[] {first,});
             var cache = new CustomerCache(api.Object);
             await cache.SearchComplex(criteria);
             criteria.Name = "Peter";
             criteria.Searchable.Id = 2;
 
             // Act
-            var result = cache.GetCached(new ComplexSearchableCustomer { Name = "Anna", Searchable = new() { Id = 1 } });
+            var result = cache.GetCached(new ComplexSearchableCustomer
+                {Name = "Anna", Searchable = new SearchableCustomer {Id = 1,},});
             var changed = cache.GetCached(criteria);
 
             // Assert

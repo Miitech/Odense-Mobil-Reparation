@@ -14,4 +14,12 @@ public sealed class OrderCache(IOrderApi api) : EntityCache<
 {
     protected override bool HaveSameVersion(GetOrderDto current, GetOrderDto incoming)
         => base.HaveSameVersion(current, incoming) && current.Customer.HasSameVersion(incoming.Customer);
+    /// <inheritdoc/>
+    protected override int CompareFreshness(GetOrderDto current, GetOrderDto incoming)
+    {
+        int comparison = base.CompareFreshness(current, incoming);
+        return comparison != 0
+            ? comparison
+            : incoming.Customer.UpdatedDateTime.CompareTo(current.Customer.UpdatedDateTime);
+    }
 }
