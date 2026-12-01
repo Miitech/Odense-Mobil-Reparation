@@ -2,6 +2,7 @@ using Repair.Frontend.Settings;
 using Repair.Models.Dto.Get;
 using Repair.Abstractions.Api;
 using Repair.Models.Api;
+using Repair.Models.Services.Caching;
 using Microsoft.UI.Dispatching;
 using Repair.Frontend.Abstraction;
 using Repair.Frontend.Presentation.Pages;
@@ -12,6 +13,7 @@ namespace Repair.Frontend.Services;
 
 internal class ArgumentsFactory(
     ICustomerApi customerApi,
+    ICustomerCache customerCache,
     IOrderApi orderApi,
     IUiDispatcher uiDispatcher,
     ILoggerFactory loggerFactory,
@@ -71,7 +73,7 @@ internal class ArgumentsFactory(
 
     internal CustomersGrid.CustomersGridArguments CreateCustomersGridArguments(int selectedCustomerId = 0)
     {
-        return new CustomersGrid.CustomersGridArguments(customerApi, uiDispatcher, loggerFactory,
+        return new CustomersGrid.CustomersGridArguments(customerCache, uiDispatcher, loggerFactory,
             selectedCustomerId, searchSettings.DebounceDelayMilliseconds);
     }
 

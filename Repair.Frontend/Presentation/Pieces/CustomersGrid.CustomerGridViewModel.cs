@@ -1,6 +1,9 @@
 using Repair.Models.Dto.Get;
 using Repair.Frontend.Presentation.Factory;
 using System.Collections.ObjectModel;
+using Repair.Abstractions.Services.Caching;
+using Repair.Models.Entity.Searchable;
+using Repair.Models.Entity.ComplexSearchable;
 using CommunityToolkit.WinUI.UI.Controls;
 
 namespace Repair.Frontend.Presentation.Pieces;
@@ -19,7 +22,9 @@ internal sealed partial class CustomersGrid
         internal CustomerEditor CustomerEditor { get; set; } = null!;
         internal CheckBox FuzzySearchToggle { get; set; } = null!;
 
-        public ObservableCollection<GetCustomerDto> Customers { get; } = [];
+        internal IEntityCacheView<SearchableCustomer, ComplexSearchableCustomer, GetCustomerDto>? CacheView { get; set; }
+
+        public IEnumerable<GetCustomerDto> Customers => CacheView?.Items ?? (IEnumerable<GetCustomerDto>)Array.Empty<GetCustomerDto>();
 
         [ObservableProperty] private int selectedCustomerId = arguments.SelectedCustomerId;
         [ObservableProperty] private GetCustomerDto? selectedCustomer;

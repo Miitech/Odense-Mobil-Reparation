@@ -69,6 +69,17 @@ internal static class DataGridFactory
         return Create(itemsSource, getBindingPath, getColumnConverter, grid => SortItems(grid, itemsSource));
     }
 
+    public static DataGrid Create<TColumn>(
+        IEnumerable<object> itemsSource, Func<TColumn, string> getBindingPath,
+        Func<TColumn, IValueConverter?>? getColumnConverter, Action<string?, bool?> sort) where TColumn : struct, Enum
+    {
+        return Create(itemsSource, getBindingPath, getColumnConverter, grid =>
+        {
+            DataGridColumn? column = grid.Columns.FirstOrDefault(x => x.SortDirection is not null);
+            sort(column?.Tag as string, column?.SortDirection == DataGridSortDirection.Ascending);
+        });
+    }
+
     private static void SortItems<T>(DataGrid grid, ObservableCollection<T> items) where T : class, IEntityMetadata
     {
         object? selectedItem = grid.SelectedItem;

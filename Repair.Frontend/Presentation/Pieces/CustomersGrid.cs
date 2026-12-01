@@ -1,5 +1,5 @@
 using Repair.Frontend.Settings;
-using Repair.Models.Api;
+using Repair.Models.Services.Caching;
 using Microsoft.UI.Dispatching;
 using Repair.Frontend.Abstraction;
 using Repair.Frontend.Presentation.Factory;
@@ -22,15 +22,14 @@ internal sealed partial class CustomersGrid : Border, INavigationRefreshable
         var ui = new CustomersGridUi(Logic, ViewModel);
 
         Child = ui.CreateContentGrid();
-        Unloaded += (_, _) => Logic.CancelPendingRefresh();
-
-        _ = Logic.RefreshCustomers();
+        Loaded += (_, _) => Logic.Activate();
+        Unloaded += (_, _) => Logic.Deactivate();
     }
 
     private CustomersGridLogic Logic { get; set; }
 
     internal record CustomersGridArguments(
-        ICustomerApi CustomerApi,
+        ICustomerCache CustomerCache,
         IUiDispatcher UiDispatcher,
         ILoggerFactory LoggerFactory,
         int SelectedCustomerId = 0,

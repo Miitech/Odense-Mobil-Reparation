@@ -35,8 +35,8 @@ internal sealed partial class CustomersGrid
         private DataGrid CreateCustomerDataGrid()
         {
             ViewModel.DataGrid =
-                DataGridFactory.Create<CustomerGridColumns, GetCustomerDto>(ViewModel.Customers, GetColumnBindingPath,
-                    GetColumnConverter);
+                DataGridFactory.Create<CustomerGridColumns>(ViewModel.Customers, GetColumnBindingPath,
+                    GetColumnConverter, Logic.SortCustomers);
 
             ViewModel.DataGrid.SelectionChanged += Logic.CustomerSelectionChanged;
 

@@ -1,13 +1,12 @@
 using Repair.Frontend.Services;
 using Repair.Models.Dto.Get;
-using Repair.Models.Api;
+using Repair.Models.Services.Caching;
 using Repair.Frontend.Abstraction;
 using Repair.Frontend.Extensions;
 using Repair.Frontend.Presentation.Core;
 using Repair.Frontend.Presentation.Factory;
 using Repair.Models.Entity.ComplexSearchable;
 using Repair.Models.Entity.Searchable;
-using Repair.Models.Extensions;
 
 namespace Repair.Frontend.Presentation.Pieces;
 
@@ -15,14 +14,14 @@ internal sealed partial class CustomersGrid
 {
     internal sealed partial class CustomersGridLogic : BaseLogic<CustomersGridViewModel>
     {
-        private readonly ICustomerApi customerApi;
+        private readonly ICustomerCache customerCache;
         private readonly Debouncer debouncer;
         private readonly IUiDispatcher uiDispatcher;
         private readonly ILogger<CustomersGridLogic> logger;
 
         public CustomersGridLogic(CustomersGridViewModel viewModel) : base(viewModel)
         {
-            customerApi = ViewModel.Arguments.CustomerApi;
+            customerCache = ViewModel.Arguments.CustomerCache;
             uiDispatcher = ViewModel.Arguments.UiDispatcher;
             logger = ViewModel.Arguments.LoggerFactory.CreateLogger<CustomersGridLogic>();
 
@@ -41,7 +40,66 @@ internal sealed partial class CustomersGrid
             await debouncer.Run(SearchCustomers, delayed: true);
         }
 
-        public void CancelPendingRefresh() => debouncer.Cancel();
+        public void Activate()
+        {
+            if (ViewModel.CacheView is not null)
+            {
+                return;
+            }
+
+            ViewModel.CacheView = customerCache.CreateView(DispatchCacheUpdate);
+            ViewModel.DataGrid.UpdateSelectionSafely(() =>
+            {
+                ViewModel.DataGrid.ItemsSource = ViewModel.CacheView.Items;
+                ViewModel.RestoreCustomerSelection();
+            });
+            _ = RestoreSortAndRefresh();
+        }
+
+        public void Deactivate()
+        {
+            debouncer.Cancel();
+            ViewModel.CacheView?.Dispose();
+            ViewModel.CacheView = null;
+            ViewModel.DataGrid.UpdateSelectionSafely(() => ViewModel.DataGrid.ItemsSource = null);
+        }
+
+        private Task DispatchCacheUpdate(Action action)
+        {
+            return uiDispatcher.Enqueue(() => ViewModel.DataGrid.UpdateSelectionSafely(() =>
+            {
+                action();
+                ViewModel.RestoreCustomerSelection();
+            }));
+        }
+
+        private async Task RestoreSortAndRefresh()
+        {
+            var column = ViewModel.DataGrid.Columns.FirstOrDefault(x => x.SortDirection is not null);
+            await ApplySort(column?.Tag as string,
+                column?.SortDirection == CommunityToolkit.WinUI.UI.Controls.DataGridSortDirection.Ascending);
+            await RefreshCustomers();
+        }
+
+        public async void SortCustomers(string? propertyPath, bool? ascending)
+        {
+            await ApplySort(propertyPath, ascending);
+        }
+
+        private async Task ApplySort(string? propertyPath, bool? ascending)
+        {
+            try
+            {
+                if (ViewModel.CacheView is { } view)
+                {
+                    await view.Sort(propertyPath, ascending);
+                }
+            }
+            catch (Exception exception)
+            {
+                logger.LogError(exception, "Exception caught during sorting of Customers");
+            }
+        }
 
         public Task RefreshCustomers() => debouncer.Run(SearchCustomers, delayed: false);
 
@@ -49,15 +107,11 @@ internal sealed partial class CustomersGrid
         {
             try
             {
-                ComplexSearchableCustomer searchable = CreateSearchableCustomer();
-
-                List<GetCustomerDto> customers = (await customerApi.SearchComplex(searchable)).ToList();
-                if (cancellationToken.IsCancellationRequested)
+                cancellationToken.ThrowIfCancellationRequested();
+                if (ViewModel.CacheView is { } view)
                 {
-                    return;
+                    await view.Filter(CreateSearchableCustomer());
                 }
-
-                await ApplySearchResults(customers, cancellationToken);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -67,37 +121,6 @@ internal sealed partial class CustomersGrid
             {
                 logger.LogError(exception, "Exception caught during refresh of Customers");
             }
-        }
-
-        private Task ApplySearchResults(List<GetCustomerDto> customers, CancellationToken cancellationToken)
-        {
-            logger.LogInformation("Customer search returned {CustomerCount} customers. Fuzzy search: {UseFuzzySearch}",
-                customers.Count, ViewModel.UseFuzzySearch);
-
-            return uiDispatcher.Enqueue(() =>
-            {
-                if (cancellationToken.IsCancellationRequested)
-                {
-                    return;
-                }
-
-                UpdateCustomersCollection(customers);
-            });
-        }
-
-        private void UpdateCustomersCollection(List<GetCustomerDto> customers)
-        {
-            logger.LogDebug("Updating Customers collection. Existing count: {ExistingCount}",
-                ViewModel.Customers.Count);
-
-            customers = ViewModel.DataGrid.ApplyCurrentSort(customers).ToList();
-            ViewModel.DataGrid.UpdateSelectionSafely(() =>
-            {
-                ViewModel.Customers.SynchronizeItems(customers);
-                ViewModel.RestoreCustomerSelection();
-            });
-
-            logger.LogDebug("Customers collection updated. New count: {NewCount}", ViewModel.Customers.Count);
         }
 
         internal void CustomerSelectionChanged(object sender, SelectionChangedEventArgs e)
