@@ -6,6 +6,8 @@ using FluentAssertions;
 using Moq;
 using Repair.Models.Api;
 using Repair.Models.Dto.Get;
+using Repair.Models.Dto.Add;
+using Repair.Models.Dto.Update;
 using Repair.Models.Entity.ComplexSearchable;
 using Repair.Models.Entity.Searchable;
 using Repair.Services.Caching;
@@ -261,13 +263,13 @@ public class EntityCacheTests
             var pending =
                 new TaskCompletionSource<IEnumerable<GetCustomerDto>>(
                     TaskCreationOptions.RunContinuationsAsynchronously);
-            api.SetupSequence(x => x.GetAll()).Returns(pending.Task).ThrowsAsync(new InvalidOperationException());
+            api.SetupSequence(x => x.GetAll()).Returns(pending.Task).ThrowsAsync(new Exception("Simulated API retrieval failure"));
             var cache = new CustomerCache(api.Object);
             Task<IEnumerable<GetCustomerDto>> older = cache.GetAll();
 
             // Act
             Func<Task> failed = async () => await cache.GetAll();
-            await failed.Should().ThrowAsync<InvalidOperationException>();
+            await failed.Should().ThrowExactlyAsync<Exception>();
             pending.SetResult(new[] {first,});
             await older;
 
@@ -582,6 +584,135 @@ public class EntityCacheTests
             // Assert
             result.Should().ContainSingle().Which.Should().BeSameAs(first);
             changed.Should().BeNull();
+        }
+    }
+
+    public class AddSingle
+    {
+        [Test]
+        public async Task InvalidatesAllQueryMembershipAndStoresCanonicalEntity()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            var dto = new AddCustomerDto();
+            GetCustomerDto created = DtoFactory.CreateGetCustomer(1, 1);
+            GetCustomerDto unchanged = DtoFactory.CreateGetCustomer(1, 1);
+            unchanged.UpdatedDateTime = created.UpdatedDateTime;
+            api.Setup(x => x.GetAll()).ReturnsAsync(Array.Empty<GetCustomerDto>());
+            api.Setup(x => x.Search(It.IsAny<SearchableCustomer>())).ReturnsAsync(Array.Empty<GetCustomerDto>());
+            api.Setup(x => x.SearchComplex(It.IsAny<ComplexSearchableCustomer>())).ReturnsAsync(Array.Empty<GetCustomerDto>());
+            api.Setup(x => x.AddSingle(dto)).ReturnsAsync(created);
+            api.Setup(x => x.GetSingle(1)).ReturnsAsync(unchanged);
+            var cache = new CustomerCache(api.Object);
+            await cache.GetAll();
+            await cache.Search(new SearchableCustomer());
+            await cache.SearchComplex(new ComplexSearchableCustomer());
+
+            // Act
+            GetCustomerDto result = await cache.AddSingle(dto);
+
+            // Assert
+            result.Should().BeSameAs(created);
+            cache.GetCached().Should().BeNull();
+            cache.GetCached(new SearchableCustomer()).Should().BeNull();
+            cache.GetCached(new ComplexSearchableCustomer()).Should().BeNull();
+            (await cache.GetSingle(1)).Should().BeSameAs(created);
+        }
+    }
+
+    public class AddMultiple
+    {
+        [Test]
+        public async Task StoresAllReturnedEntities()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            AddCustomerDto[] dtos = [new(), new()];
+            GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1);
+            GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1);
+            api.Setup(x => x.AddMultiple(dtos)).ReturnsAsync(new[] { first, second });
+            api.Setup(x => x.GetAll()).ReturnsAsync(new[] { first, second });
+            var cache = new CustomerCache(api.Object);
+            await cache.GetAll();
+
+            // Act
+            var result = (await cache.AddMultiple(dtos)).ToArray();
+
+            // Assert
+            result[0].Should().BeSameAs(first);
+            result[1].Should().BeSameAs(second);
+            cache.GetCached().Should().BeNull();
+        }
+    }
+
+    public class UpdateSingle
+    {
+        [Test]
+        public async Task FailedMutation_RetainsMembership()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1);
+            var dto = new UpdateCustomerDto();
+            api.Setup(x => x.GetAll()).ReturnsAsync(new[] { first });
+            api.Setup(x => x.UpdateSingle(1, dto)).ThrowsAsync(new Exception("Simulated API update failure"));
+            var cache = new CustomerCache(api.Object);
+            await cache.GetAll();
+
+            // Act
+            Func<Task> update = () => cache.UpdateSingle(1, dto);
+
+            // Assert
+            await update.Should().ThrowExactlyAsync<Exception>();
+            cache.GetCached().Should().ContainSingle().Which.Should().BeSameAs(first);
+        }
+    }
+
+    public class DeleteSingle
+    {
+        [Test]
+        public async Task PendingQuery_RetriesAfterDeletion()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            GetCustomerDto deleted = DtoFactory.CreateGetCustomer(1, 1);
+            var pending = new TaskCompletionSource<IEnumerable<GetCustomerDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            api.SetupSequence(x => x.GetAll()).Returns(pending.Task).ReturnsAsync(Array.Empty<GetCustomerDto>());
+            api.Setup(x => x.DeleteSingle(1)).Returns(Task.CompletedTask);
+            var cache = new CustomerCache(api.Object);
+            Task<IEnumerable<GetCustomerDto>> request = cache.GetAll();
+
+            // Act
+            await cache.DeleteSingle(1);
+            pending.SetResult(new[] { deleted });
+            var result = await request;
+
+            // Assert
+            result.Should().BeEmpty();
+            cache.GetCached().Should().NotBeNull().And.BeEmpty();
+            api.Verify(x => x.GetAll(), Times.Exactly(2));
+        }
+
+        [Test]
+        public async Task PendingSingleRead_RetriesAfterDeletion()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            GetCustomerDto deleted = DtoFactory.CreateGetCustomer(1, 1);
+            var pending = new TaskCompletionSource<GetCustomerDto>(TaskCreationOptions.RunContinuationsAsynchronously);
+            api.SetupSequence(x => x.GetSingle(1)).Returns(pending.Task).ThrowsAsync(new Exception("Requested entity no longer exists"));
+            api.Setup(x => x.DeleteSingle(1)).Returns(Task.CompletedTask);
+            var cache = new CustomerCache(api.Object);
+            Task<GetCustomerDto> request = cache.GetSingle(1);
+
+            // Act
+            await cache.DeleteSingle(1);
+            pending.SetResult(deleted);
+            Func<Task> complete = () => request;
+
+            // Assert
+            await complete.Should().ThrowExactlyAsync<Exception>();
+            api.Verify(x => x.GetSingle(1), Times.Exactly(2));
         }
     }
 }

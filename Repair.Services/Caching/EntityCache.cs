@@ -26,6 +26,7 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
 
     // Query membership is independent of canonical entity storage.
     private long requestSequence;
+    private long invalidationSequence;
     private CachedQuery? allResults;
     private readonly Dictionary<TSearchable, CachedQuery> searchResults = new();
     private readonly Dictionary<TComplexSearchable, CachedQuery> complexSearchResults = new();
@@ -91,38 +92,55 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
     }
 
     /// <inheritdoc/>
-    public async Task<TGetDto> GetSingle(int id)
-    {
-        long sequence = Interlocked.Increment(ref requestSequence);
-        TGetDto result = SynchronizeEntity(await api.GetSingle(id), sequence);
-        await RefreshViews();
-        return result;
-    }
+    public Task<TGetDto> GetSingle(int id)
+        => Retrieve(() => api.GetSingle(id), SynchronizeEntity);
 
     /// <inheritdoc/>
-    public async Task<IEnumerable<TGetDto>> GetAll()
-        {
-        long sequence = Interlocked.Increment(ref requestSequence);
-        return await SynchronizeResults(await api.GetAll(), sequence,
-            () => allResults, query => allResults = query);
-    }
+    public Task<IEnumerable<TGetDto>> GetAll()
+        => Retrieve(api.GetAll, (incoming, sequence) => SynchronizeResults(incoming, sequence,
+            () => allResults, query => allResults = query));
 
     /// <inheritdoc/>
-    public async Task<IEnumerable<TGetDto>> Search(TSearchable searchable)
+    public Task<IEnumerable<TGetDto>> Search(TSearchable searchable)
     {
         TSearchable snapshot = searchable.DeepClone();
-        long sequence = Interlocked.Increment(ref requestSequence);
-        return await SynchronizeResults(await api.Search(snapshot), sequence,
-            () => searchResults.GetValueOrDefault(snapshot), query => searchResults[snapshot] = query);
+        return Retrieve(() => api.Search(snapshot), (incoming, sequence) => SynchronizeResults(incoming, sequence,
+            () => searchResults.GetValueOrDefault(snapshot), query => searchResults[snapshot] = query));
     }
 
     /// <inheritdoc/>
-    public async Task<IEnumerable<TGetDto>> SearchComplex(TComplexSearchable searchable)
+    public Task<IEnumerable<TGetDto>> SearchComplex(TComplexSearchable searchable)
     {
         TComplexSearchable snapshot = searchable.DeepClone();
-        long sequence = Interlocked.Increment(ref requestSequence);
-        return await SynchronizeResults(await api.SearchComplex(snapshot), sequence,
-            () => complexSearchResults.GetValueOrDefault(snapshot), query => complexSearchResults[snapshot] = query);
+        return Retrieve(() => api.SearchComplex(snapshot), (incoming, sequence) => SynchronizeResults(incoming, sequence,
+            () => complexSearchResults.GetValueOrDefault(snapshot), query => complexSearchResults[snapshot] = query));
+    }
+
+    /// <summary>
+    /// Retries successful reads that overlapped a cache invalidation before accepting their results.
+    /// </summary>
+    /// <remarks>No lock is held during API calls or view dispatch.</remarks>
+    private async Task<TResult> Retrieve<TResult>(Func<Task<TResult>> retrieve,
+        Func<TResult, long, TResult> synchronize)
+    {
+        while (true)
+        {
+            long sequence = Interlocked.Increment(ref requestSequence);
+            TResult incoming = await retrieve();
+            TResult result;
+            lock (storageLock)
+            {
+                if (sequence < invalidationSequence)
+                {
+                    continue;
+                }
+
+                result = synchronize(incoming, sequence);
+            }
+
+            await RefreshViews();
+            return result;
+        }
     }
 
     /// <inheritdoc/>
@@ -167,27 +185,20 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
     /// </summary>
     /// <remarks>
     /// Older responses can still contribute fresh entities. Callers receive the accepted membership,
-    /// resolved to canonical references. The lock is released before notifying views.
+    /// resolved to canonical references. Called under the storage lock.
     /// </remarks>
-    private async Task<IEnumerable<TGetDto>> SynchronizeResults(IEnumerable<TGetDto> incoming, long sequence,
+    private IEnumerable<TGetDto> SynchronizeResults(IEnumerable<TGetDto> incoming, long sequence,
         Func<CachedQuery?> getMembership, Action<CachedQuery> storeMembership)
     {
-        IReadOnlyList<TGetDto> result;
-        lock (storageLock)
+        int[] ids = incoming.Select(item => SynchronizeEntity(item, sequence).Id).ToArray();
+        CachedQuery? membership = getMembership();
+        if (membership is null || sequence >= membership.RequestSequence)
         {
-            int[] ids = incoming.Select(item => SynchronizeEntity(item, sequence).Id).ToArray();
-            CachedQuery? membership = getMembership();
-            if (membership is null || sequence >= membership.RequestSequence)
-            {
-                membership = new CachedQuery(ids, sequence);
-                storeMembership(membership);
-            }
-
-            result = ResolveResults(membership)!;
+            membership = new CachedQuery(ids, sequence);
+            storeMembership(membership);
         }
 
-        await RefreshViews();
-        return result;
+        return ResolveResults(membership)!;
     }
 
     /// <summary>
@@ -237,18 +248,56 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
     }
 
     /// <inheritdoc/>
-    public Task<TGetDto> AddSingle(TAddDto dto)
-        => api.AddSingle(dto);
+    public async Task<TGetDto> AddSingle(TAddDto dto)
+        => (await ApplyMutationResults([await api.AddSingle(dto)])).Single();
 
     /// <inheritdoc/>
-    public Task<IEnumerable<TGetDto>> AddMultiple(IEnumerable<TAddDto> dtos)
-        => api.AddMultiple(dtos);
+    public async Task<IEnumerable<TGetDto>> AddMultiple(IEnumerable<TAddDto> dtos)
+        => await ApplyMutationResults(await api.AddMultiple(dtos));
 
     /// <inheritdoc/>
-    public Task<TGetDto> UpdateSingle(int id, TUpdateDto dto)
-        => api.UpdateSingle(id, dto);
+    public async Task<TGetDto> UpdateSingle(int id, TUpdateDto dto)
+        => (await ApplyMutationResults([await api.UpdateSingle(id, dto)])).Single();
 
     /// <inheritdoc/>
-    public Task DeleteSingle(int id)
-        => api.DeleteSingle(id);
+    public async Task DeleteSingle(int id)
+    {
+        await api.DeleteSingle(id);
+        lock (storageLock)
+        {
+            InvalidateQueries();
+            entities.Remove(id);
+        }
+
+        await RefreshViews();
+    }
+
+    /// <summary>
+    /// Accepts successful mutation results and invalidates server-filtered memberships atomically.
+    /// </summary>
+    private async Task<IReadOnlyList<TGetDto>> ApplyMutationResults(IEnumerable<TGetDto> incoming)
+    {
+        TGetDto[] result;
+        lock (storageLock)
+        {
+            long sequence = InvalidateQueries();
+            result = incoming.Select(item => SynchronizeEntity(item, sequence)).ToArray();
+        }
+
+        await RefreshViews();
+        return result;
+    }
+
+    /// <summary>
+    /// Clears remembered query membership and establishes a barrier for outstanding reads.
+    /// </summary>
+    /// <remarks>Called under the storage lock. Canonical entities are retained.</remarks>
+    private long InvalidateQueries()
+    {
+        invalidationSequence = Interlocked.Increment(ref requestSequence);
+        allResults = null;
+        searchResults.Clear();
+        complexSearchResults.Clear();
+        return invalidationSequence;
+    }
 }

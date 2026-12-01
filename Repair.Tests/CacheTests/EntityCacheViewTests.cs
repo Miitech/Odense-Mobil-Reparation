@@ -6,6 +6,7 @@ using FluentAssertions;
 using Moq;
 using Repair.Models.Api;
 using Repair.Models.Dto.Get;
+using Repair.Models.Dto.Update;
 using Repair.Models.Entity.Searchable;
 using Repair.Models.Entity.ComplexSearchable;
 using Repair.Services.Caching;
@@ -131,9 +132,9 @@ public class EntityCacheViewTests
             }
             finally
             {
-                pending.SetException(new InvalidOperationException("API failed"));
+                pending.SetException(new Exception("Simulated API refresh failure"));
                 Func<Task> complete = () => request;
-                await complete.Should().ThrowAsync<InvalidOperationException>();
+                await complete.Should().ThrowExactlyAsync<Exception>();
             }
             view.Items.Select(x => x.Id).Should().Equal(1, 2);
         }
@@ -529,6 +530,53 @@ public class EntityCacheViewTests
 
             // Assert
             view.Items.Should().HaveCount(2);
+        }
+    }
+
+    public class Mutations
+    {
+        [Test]
+        public async Task Update_ReplacesDisplayedReferenceAndInvalidatesMembership()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1);
+            GetCustomerDto updated = DtoFactory.CreateGetCustomer(1, 2);
+            updated.UpdatedDateTime = first.UpdatedDateTime.AddMinutes(1);
+            var dto = new UpdateCustomerDto();
+            api.Setup(x => x.GetAll()).ReturnsAsync(new[] { first });
+            api.Setup(x => x.UpdateSingle(1, dto)).ReturnsAsync(updated);
+            var cache = new CustomerCache(api.Object);
+            using var view = cache.CreateView(Dispatch);
+            await view.Refresh();
+
+            // Act
+            await cache.UpdateSingle(1, dto);
+
+            // Assert
+            view.Items.Should().ContainSingle().Which.Should().BeSameAs(updated);
+            cache.GetCached().Should().BeNull();
+        }
+
+        [Test]
+        public async Task Delete_RemovesDisplayedEntityAndRetainsOtherReferences()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1);
+            GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1);
+            api.Setup(x => x.GetAll()).ReturnsAsync(new[] { first, second });
+            api.Setup(x => x.DeleteSingle(1)).Returns(Task.CompletedTask);
+            var cache = new CustomerCache(api.Object);
+            using var view = cache.CreateView(Dispatch);
+            await view.Refresh();
+
+            // Act
+            await cache.DeleteSingle(1);
+
+            // Assert
+            view.Items.Should().ContainSingle().Which.Should().BeSameAs(second);
+            cache.GetCached().Should().BeNull();
         }
     }
 

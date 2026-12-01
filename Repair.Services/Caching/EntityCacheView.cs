@@ -116,7 +116,8 @@ public sealed class EntityCacheView<TSearchable, TComplexSearchable, TGetDto> : 
         });
         if (retrieve is not null)
         {
-            await SetResults(await retrieve(), version);
+            await retrieve();
+            await SetResults(version);
         }
     }
 
@@ -168,20 +169,16 @@ public sealed class EntityCacheView<TSearchable, TComplexSearchable, TGetDto> : 
     }
 
     /// <summary>
-    /// Extracts distinct IDs from the retrieved results and replaces the view membership if the request version is still current.
+    /// Applies current cached membership if this view request is still current.
     /// </summary>
-    /// <remarks>
-    /// The server has already applied filtering. Only these IDs are used to resolve canonical instances; older requests cannot replace newer membership.
-    /// </remarks>
-    private Task SetResults(IEnumerable<TGetDto> results, long version)
+    /// <remarks>A mutation may invalidate membership between retrieval and dispatch. In that case retain existing membership.</remarks>
+    private Task SetResults(long version)
     {
-        int[] ids = results.Select(item => item.Id).Distinct().ToArray();
         return Dispatch(() =>
         {
             if (version == requestVersion)
             {
-                resultIds = ids;
-                Synchronize();
+                ApplyCachedResults(false);
             }
         });
     }

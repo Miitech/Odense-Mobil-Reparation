@@ -39,7 +39,7 @@ public interface IEntityCache<TSearchable, TComplexSearchable, TAddDto, TUpdateD
     /// <summary>
     /// Resolves the last successful GetAll result against current canonical storage without contacting the API.
     /// </summary>
-    /// <remarks>Null means the query has not succeeded yet; an empty collection means it returned no entities.</remarks>
+    /// <remarks>Null means the query has not succeeded yet or was invalidated; an empty collection means it returned no entities.</remarks>
     IReadOnlyList<TGetDto>? GetCached();
     /// <summary>
     /// Resolves the last successful simple search for equivalent criteria without contacting the API.
@@ -52,19 +52,19 @@ public interface IEntityCache<TSearchable, TComplexSearchable, TAddDto, TUpdateD
     /// <remarks>Null indicates a cache miss, not an empty search result.</remarks>
     IReadOnlyList<TGetDto>? GetCached(TComplexSearchable searchable);
     /// <summary>
-    /// Delegates creation of one entity to the API. Canonical storage is not yet updated by this operation.
+    /// Creates one entity through the API, synchronizes canonical storage and invalidates query membership.
     /// </summary>
     Task<TGetDto> AddSingle(TAddDto dto);
     /// <summary>
-    /// Delegates creation of multiple entities to the API. Canonical storage is not yet updated by this operation.
+    /// Creates multiple entities through the API, synchronizes canonical storage and invalidates query membership.
     /// </summary>
     Task<IEnumerable<TGetDto>> AddMultiple(IEnumerable<TAddDto> dtos);
     /// <summary>
-    /// Delegates an entity update to the API. Canonical storage is not yet updated by this operation.
+    /// Updates an entity through the API, synchronizes canonical storage and invalidates query membership.
     /// </summary>
     Task<TGetDto> UpdateSingle(int id, TUpdateDto dto);
     /// <summary>
-    /// Delegates deletion to the API. Canonical storage is not yet updated by this operation.
+    /// Deletes an entity through the API, removes it from canonical storage and invalidates query membership.
     /// </summary>
     Task DeleteSingle(int id);
 }
