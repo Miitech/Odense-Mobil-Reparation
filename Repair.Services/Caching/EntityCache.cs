@@ -24,12 +24,18 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
     private readonly Dictionary<int, TGetDto> entities = new();
     private readonly Lock storageLock = new();
 
+    // Query membership is independent of canonical entity storage.
+    private int[]? allResultIds;
+    private readonly Dictionary<TSearchable, int[]> searchResults = new();
+    private readonly Dictionary<TComplexSearchable, int[]> complexSearchResults = new();
+
     private readonly HashSet<EntityCacheView<TSearchable, TComplexSearchable, TGetDto>> views = new();
 
     /// <inheritdoc/>
     public IEntityCacheView<TSearchable, TComplexSearchable, TGetDto> CreateView(Func<Action, Task> dispatch)
     {
-        var view = new EntityCacheView<TSearchable, TComplexSearchable, TGetDto>(GetSnapshot, dispatch, RemoveView, GetAll, Search, SearchComplex);
+        var view = new EntityCacheView<TSearchable, TComplexSearchable, TGetDto>(GetSnapshot, dispatch, RemoveView,
+            GetAll, Search, SearchComplex);
         lock (storageLock)
         {
             views.Add(view);
@@ -90,25 +96,81 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
 
     /// <inheritdoc/>
     public async Task<IEnumerable<TGetDto>> GetAll()
-        => await SynchronizeResults(await api.GetAll());
+    {
+        return await SynchronizeResults(await api.GetAll(), ids => allResultIds = ids);
+    }
 
     /// <inheritdoc/>
     public async Task<IEnumerable<TGetDto>> Search(TSearchable searchable)
-        => await SynchronizeResults(await api.Search(searchable));
+    {
+        TSearchable snapshot = searchable.DeepClone();
+        return await SynchronizeResults(await api.Search(snapshot), ids => searchResults[snapshot] = ids);
+    }
 
     /// <inheritdoc/>
     public async Task<IEnumerable<TGetDto>> SearchComplex(TComplexSearchable searchable)
-        => await SynchronizeResults(await api.SearchComplex(searchable));
+    {
+        TComplexSearchable snapshot = searchable.DeepClone();
+        return await SynchronizeResults(await api.SearchComplex(snapshot), ids => complexSearchResults[snapshot] = ids);
+    }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<TGetDto>? GetCached()
+    {
+        lock (storageLock)
+        {
+            return ResolveResults(allResultIds);
+        }
+    }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<TGetDto>? GetCached(TSearchable searchable)
+    {
+        lock (storageLock)
+        {
+            return ResolveResults(searchResults.GetValueOrDefault(searchable));
+        }
+    }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<TGetDto>? GetCached(TComplexSearchable searchable)
+    {
+        lock (storageLock)
+        {
+            return ResolveResults(complexSearchResults.GetValueOrDefault(searchable));
+        }
+    }
 
     /// <summary>
-    /// Synchronizes the incoming API results with canonical storage and notifies active views.
+    /// Resolves remembered query membership to current canonical references in server result order.
     /// </summary>
     /// <remarks>
-    /// Returns only the canonical instances corresponding to the incoming results, in their original order, not the entire cache.
+    /// Called under the storage lock. Null represents an unknown query; an empty array represents a known empty result.
+    /// Missing canonical IDs are omitted. The returned array is independent of internal membership storage.
     /// </remarks>
-    private async Task<IEnumerable<TGetDto>> SynchronizeResults(IEnumerable<TGetDto> incoming)
+    private IReadOnlyList<TGetDto>? ResolveResults(int[]? ids)
     {
-        IEnumerable<TGetDto> result = SynchronizeEntities(incoming);
+        return ids?.Where(entities.ContainsKey).Select(id => entities[id]).ToArray();
+    }
+
+    /// <summary>
+    /// Synchronizes API results and records their query membership atomically before notifying active views.
+    /// </summary>
+    /// <remarks>
+    /// Stores IDs rather than DTO references, so subsequent canonical replacements are visible in cached queries.
+    /// The membership callback executes under the storage lock. No lock is held while awaiting view updates.
+    /// Response ordering is not yet protected against older concurrent requests.
+    /// </remarks>
+    private async Task<IEnumerable<TGetDto>> SynchronizeResults(
+        IEnumerable<TGetDto> incoming, Action<int[]> storeMembership)
+    {
+        IEnumerable<TGetDto> result;
+        lock (storageLock)
+        {
+            result = SynchronizeEntities(incoming);
+            storeMembership(result.Select(item => item.Id).ToArray());
+        }
+
         await RefreshViews();
         return result;
     }

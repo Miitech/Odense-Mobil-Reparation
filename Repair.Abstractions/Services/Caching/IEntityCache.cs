@@ -37,6 +37,21 @@ public interface IEntityCache<TSearchable, TComplexSearchable, TAddDto, TUpdateD
     /// </summary>
     Task<IEnumerable<TGetDto>> SearchComplex(TComplexSearchable searchable);
     /// <summary>
+    /// Resolves the last successful GetAll result against current canonical storage without contacting the API.
+    /// </summary>
+    /// <remarks>Null means the query has not succeeded yet; an empty collection means it returned no entities.</remarks>
+    IReadOnlyList<TGetDto>? GetCached();
+    /// <summary>
+    /// Resolves the last successful simple search for equivalent criteria without contacting the API.
+    /// </summary>
+    /// <remarks>Null indicates a cache miss, not an empty search result.</remarks>
+    IReadOnlyList<TGetDto>? GetCached(TSearchable searchable);
+    /// <summary>
+    /// Resolves the last successful complex search for equivalent criteria without contacting the API.
+    /// </summary>
+    /// <remarks>Null indicates a cache miss, not an empty search result.</remarks>
+    IReadOnlyList<TGetDto>? GetCached(TComplexSearchable searchable);
+    /// <summary>
     /// Delegates creation of one entity to the API. Canonical storage is not yet updated by this operation.
     /// </summary>
     Task<TGetDto> AddSingle(TAddDto dto);

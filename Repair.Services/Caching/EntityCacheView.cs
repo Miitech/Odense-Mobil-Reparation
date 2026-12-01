@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Text.Json;
 using Repair.Abstractions.Dto;
 using Repair.Abstractions.Persistence;
 using Repair.Abstractions.Services.Caching;
@@ -62,11 +61,11 @@ public sealed class EntityCacheView<TSearchable, TComplexSearchable, TGetDto> : 
 
     /// <inheritdoc/>
     public Task Filter(TSearchable criteria)
-        => ApplyFilter(Clone(criteria), null);
+        => ApplyFilter(criteria.DeepClone(), null);
 
     /// <inheritdoc/>
     public Task Filter(TComplexSearchable criteria)
-        => ApplyFilter(null, Clone(criteria));
+        => ApplyFilter(null, criteria.DeepClone());
 
     /// <inheritdoc/>
     public Task ClearFilter() => ApplyFilter(null, null);
@@ -129,12 +128,6 @@ public sealed class EntityCacheView<TSearchable, TComplexSearchable, TGetDto> : 
 
         return getAll;
     }
-
-    /// <summary>
-    /// Copies search criteria, including nested values, so later consumer modifications do not alter the remembered filter.
-    /// </summary>
-    private T Clone<T>(T criteria) where T : class
-        => JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(criteria))!;
 
     /// <summary>
     /// Extracts distinct IDs from the retrieved results and replaces the view membership if the request version is still current.
