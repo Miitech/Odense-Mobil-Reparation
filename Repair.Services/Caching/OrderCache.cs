@@ -1,6 +1,6 @@
+using Microsoft.Extensions.Logging;
 using Repair.Abstractions.Services;
 using Repair.Models.Api;
-using Repair.Models.Services;
 using Repair.Models.Dto.Add;
 using Repair.Models.Dto.Get;
 using Repair.Models.Dto.Update;
@@ -16,7 +16,8 @@ public sealed class OrderCache : EntityCache<
 {
     private readonly INotificationService notifications;
 
-    public OrderCache(IOrderApi api, INotificationService notifications) : base(api)
+    public OrderCache(IOrderApi api, INotificationService notifications, ILogger<OrderCache> logger)
+        : base(api, logger)
     {
         this.notifications = notifications;
         notifications.CustomerUpdated += InvalidateCustomerOrders;

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using System;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -17,7 +18,7 @@ public class CrossCacheInvalidationTests
     public async Task CustomerUpdate_InvalidatesAssociatedOrders()
     {
         // Arrange
-        var notifications = new NotificationService();
+        var notifications = new NotificationService(NullLogger<NotificationService>.Instance);
         var customers = new Mock<ICustomerApi>(MockBehavior.Strict);
         var orders = new Mock<IOrderApi>(MockBehavior.Strict);
         var customer = DtoFactory.CreateGetCustomer(1, 1);
@@ -28,8 +29,8 @@ public class CrossCacheInvalidationTests
         var dto = new UpdateCustomerDto();
         customers.Setup(x => x.UpdateSingle(1, dto)).ReturnsAsync(customer);
         orders.Setup(x => x.GetAll()).ReturnsAsync(new[] { affected, unaffected });
-        var customerCache = new CustomerCache(customers.Object, notifications);
-        using var orderCache = new OrderCache(orders.Object, notifications);
+        var customerCache = new CustomerCache(customers.Object, notifications, NullLogger<CustomerCache>.Instance);
+        using var orderCache = new OrderCache(orders.Object, notifications, NullLogger<OrderCache>.Instance);
         using var view = orderCache.CreateView(action => { action(); return Task.CompletedTask; });
         await view.Refresh();
 
@@ -45,7 +46,7 @@ public class CrossCacheInvalidationTests
     public async Task CustomerDelete_InvalidatesPendingOrderRead()
     {
         // Arrange
-        var notifications = new NotificationService();
+        var notifications = new NotificationService(NullLogger<NotificationService>.Instance);
         var customers = new Mock<ICustomerApi>(MockBehavior.Strict);
         var orders = new Mock<IOrderApi>(MockBehavior.Strict);
         var affected = DtoFactory.CreateGetOrder(1, 1, DtoFactory.CreateGetCustomer(1, 1));
@@ -53,8 +54,8 @@ public class CrossCacheInvalidationTests
         var pending = new TaskCompletionSource<System.Collections.Generic.IEnumerable<GetOrderDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
         orders.SetupSequence(x => x.GetAll()).Returns(pending.Task).ReturnsAsync(Array.Empty<GetOrderDto>());
         customers.Setup(x => x.DeleteSingle(1)).Returns(Task.CompletedTask);
-        var customerCache = new CustomerCache(customers.Object, notifications);
-        using var orderCache = new OrderCache(orders.Object, notifications);
+        var customerCache = new CustomerCache(customers.Object, notifications, NullLogger<CustomerCache>.Instance);
+        using var orderCache = new OrderCache(orders.Object, notifications, NullLogger<OrderCache>.Instance);
         var read = orderCache.GetAll();
 
         // Act

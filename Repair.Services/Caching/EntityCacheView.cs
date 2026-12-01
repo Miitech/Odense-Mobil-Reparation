@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using System.Collections.ObjectModel;
 using Repair.Abstractions.Dto;
 using Repair.Abstractions.Persistence;
@@ -17,6 +18,7 @@ public sealed class EntityCacheView<TSearchable, TComplexSearchable, TGetDto> : 
     where TComplexSearchable : class, IComplexSearchable<TSearchable>
     where TGetDto : class, IGetDto
 {
+    private readonly ILogger logger;
     private readonly ObservableCollection<TGetDto> items = new();
     private readonly Func<IReadOnlyDictionary<int, TGetDto>> getSnapshot;
     private readonly Func<Action, Task> dispatch;
@@ -51,8 +53,9 @@ public sealed class EntityCacheView<TSearchable, TComplexSearchable, TGetDto> : 
         Func<TComplexSearchable, Task<IEnumerable<TGetDto>>> searchComplex,
         Func<IReadOnlyList<TGetDto>?> getCachedAll,
         Func<TSearchable, IReadOnlyList<TGetDto>?> getCachedSearch,
-        Func<TComplexSearchable, IReadOnlyList<TGetDto>?> getCachedComplex)
+        Func<TComplexSearchable, IReadOnlyList<TGetDto>?> getCachedComplex, ILogger logger)
     {
+        this.logger = logger;
         this.getSnapshot = getSnapshot;
         this.dispatch = dispatch;
         this.release = release;
@@ -179,6 +182,11 @@ public sealed class EntityCacheView<TSearchable, TComplexSearchable, TGetDto> : 
             if (version == requestVersion)
             {
                 ApplyCachedResults(false);
+            }
+            else
+            {
+                logger.LogDebug("Ignored superseded view request {RequestVersion}; current version {CurrentVersion}.",
+                    version, requestVersion);
             }
         });
     }

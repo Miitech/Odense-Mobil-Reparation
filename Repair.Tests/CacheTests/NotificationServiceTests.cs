@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Repair.Services;
@@ -10,7 +11,7 @@ public class NotificationServiceTests
     public async Task NotifyCustomerUpdated_AwaitsAllSubscribers()
     {
         // Arrange
-        var service = new NotificationService();
+        var service = new NotificationService(NullLogger<NotificationService>.Instance);
         var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         int received = 0;
         service.CustomerUpdated += _ => pending.Task;

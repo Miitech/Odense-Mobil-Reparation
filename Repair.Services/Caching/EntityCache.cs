@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Repair.Abstractions.Api;
 using Repair.Abstractions.Dto;
 using Repair.Abstractions.Persistence;
@@ -13,7 +14,7 @@ namespace Repair.Services.Caching;
 /// Search results do not define the entire contents of the cache. Entities absent from a search result remain in canonical storage.
 /// </remarks>
 public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpdateDto, TGetDto>(
-    IEntityApi<TSearchable, TComplexSearchable, TAddDto, TUpdateDto, TGetDto> api)
+    IEntityApi<TSearchable, TComplexSearchable, TAddDto, TUpdateDto, TGetDto> api, ILogger logger)
     : IEntityCache<TSearchable, TComplexSearchable, TAddDto, TUpdateDto, TGetDto>
     where TSearchable : class, ISearchable, new()
     where TComplexSearchable : class, IComplexSearchable<TSearchable>
@@ -40,7 +41,7 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
     public IEntityCacheView<TSearchable, TComplexSearchable, TGetDto> CreateView(Func<Action, Task> dispatch)
     {
         var view = new EntityCacheView<TSearchable, TComplexSearchable, TGetDto>(GetSnapshot, dispatch, RemoveView, GetAll, Search, SearchComplex,
-            GetCached, GetCached, GetCached);
+            GetCached, GetCached, GetCached, logger);
         lock (storageLock)
         {
             views.Add(view);
@@ -132,6 +133,8 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
             {
                 if (sequence < invalidationSequence)
                 {
+                    logger.LogDebug("Retrying retrieval {RequestSequence} after cache invalidation {InvalidationSequence}.",
+                        sequence, invalidationSequence);
                     continue;
                 }
 
@@ -148,7 +151,7 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
     {
         lock (storageLock)
         {
-            return ResolveResults(allResults);
+            return ResolveCachedResults(allResults, nameof(GetAll));
         }
     }
 
@@ -157,7 +160,7 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
     {
         lock (storageLock)
         {
-            return ResolveResults(searchResults.GetValueOrDefault(searchable));
+            return ResolveCachedResults(searchResults.GetValueOrDefault(searchable), nameof(Search));
         }
     }
 
@@ -166,7 +169,7 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
     {
         lock (storageLock)
         {
-            return ResolveResults(complexSearchResults.GetValueOrDefault(searchable));
+            return ResolveCachedResults(complexSearchResults.GetValueOrDefault(searchable), nameof(SearchComplex));
         }
     }
 
@@ -179,6 +182,15 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
     /// </remarks>
     private IReadOnlyList<TGetDto>? ResolveResults(CachedQuery? query)
         => query?.EntityIds.Where(entities.ContainsKey).Select(id => entities[id].Entity).ToArray();
+
+    /// <summary>Logs whether query membership is known without exposing search criteria.</summary>
+    private IReadOnlyList<TGetDto>? ResolveCachedResults(CachedQuery? query, string operation)
+    {
+        IReadOnlyList<TGetDto>? result = ResolveResults(query);
+        logger.LogDebug("Cache lookup for {Operation}: {CacheHit}, result count {Count}.",
+            operation, result is not null, result?.Count);
+        return result;
+    }
 
     /// <summary>
     /// Synchronizes canonical entities and accepts query membership only from a non-older request.
@@ -196,6 +208,11 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
         {
             membership = new CachedQuery(ids, sequence);
             storeMembership(membership);
+        }
+        else
+        {
+            logger.LogDebug("Rejected outdated query membership from request {RequestSequence}; retained request {AcceptedSequence}.",
+                sequence, membership.RequestSequence);
         }
 
         return ResolveResults(membership)!;
@@ -232,6 +249,8 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
                 int freshness = CompareFreshness(current.Entity, incoming);
                 if (freshness < 0 || (freshness == 0 && sequence < current.RequestSequence))
                 {
+                    logger.LogDebug("Rejected outdated entity {EntityId} from request {RequestSequence}; retained request {AcceptedSequence}.",
+                        incoming.Id, sequence, current.RequestSequence);
                     return current.Entity;
                 }
 
@@ -266,7 +285,8 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
         lock (storageLock)
         {
             InvalidateQueries();
-            entities.Remove(id);
+            bool removed = entities.Remove(id);
+            logger.LogDebug("Processed deletion of entity {EntityId}; removed from cache: {Removed}.", id, removed);
         }
 
         await RefreshViews();
@@ -282,6 +302,7 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
         {
             long sequence = InvalidateQueries();
             result = incoming.Select(item => SynchronizeEntity(item, sequence)).ToArray();
+            logger.LogDebug("Synchronized {Count} mutation results with canonical storage.", result.Length);
         }
 
         await RefreshViews();
@@ -301,6 +322,8 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
             {
                 entities.Remove(id);
             }
+
+            logger.LogDebug("Invalidated {Count} related canonical entities.", ids.Length);
         }
 
         await RefreshViews();
@@ -313,6 +336,9 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
     private long InvalidateQueries()
     {
         invalidationSequence = Interlocked.Increment(ref requestSequence);
+        int count = (allResults is null ? 0 : 1) + searchResults.Count + complexSearchResults.Count;
+        logger.LogDebug("Invalidating {Count} query memberships at sequence {InvalidationSequence}.",
+            count, invalidationSequence);
         allResults = null;
         searchResults.Clear();
         complexSearchResults.Clear();
