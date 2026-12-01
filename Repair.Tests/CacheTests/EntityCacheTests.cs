@@ -17,51 +17,69 @@ public class EntityCacheTests
     [Test]
     public async Task GetSingle_WithUnchangedVersion_RetainsReference()
     {
+        // Arrange
         var api = new Mock<ICustomerApi>(MockBehavior.Strict);
-        var first = DtoFactory.CreateGetCustomer(1, 1);
-        var second = DtoFactory.CreateGetCustomer(1, 1);
+        GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1);
+        GetCustomerDto second = DtoFactory.CreateGetCustomer(1, 1);
         api.SetupSequence(x => x.GetSingle(1)).ReturnsAsync(first).ReturnsAsync(second);
         var cache = new CustomerCache(api.Object);
 
-        (await cache.GetSingle(1)).Should().BeSameAs(first);
-        (await cache.GetSingle(1)).Should().BeSameAs(first);
+        // Act
+        GetCustomerDto initial = await cache.GetSingle(1);
+        GetCustomerDto result = await cache.GetSingle(1);
+
+        // Assert
+        initial.Should().BeSameAs(first);
+        result.Should().BeSameAs(first);
     }
 
     [Test]
     public async Task GetSingle_WithChangedVersion_ReplacesReference()
     {
+        // Arrange
         var api = new Mock<ICustomerApi>(MockBehavior.Strict);
-        var first = DtoFactory.CreateGetCustomer(1, 1);
-        var second = DtoFactory.CreateGetCustomer(1, 2);
+        GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1);
+        GetCustomerDto second = DtoFactory.CreateGetCustomer(1, 2);
         api.SetupSequence(x => x.GetSingle(1)).ReturnsAsync(first).ReturnsAsync(second);
         var cache = new CustomerCache(api.Object);
-
         await cache.GetSingle(1);
-        (await cache.GetSingle(1)).Should().BeSameAs(second);
+
+        // Act
+        GetCustomerDto result = await cache.GetSingle(1);
+
+        // Assert
+        result.Should().BeSameAs(second);
     }
 
     [Test]
     public async Task Search_WithMissingEntity_RetainsCanonicalReference()
     {
+        // Arrange
         var api = new Mock<ICustomerApi>(MockBehavior.Strict);
-        var first = DtoFactory.CreateGetCustomer(1, 1);
+        GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1);
         var searchable = new SearchableCustomer();
         api.SetupSequence(x => x.GetSingle(1)).ReturnsAsync(first)
             .ReturnsAsync(DtoFactory.CreateGetCustomer(1, 1));
         api.Setup(x => x.Search(searchable)).ReturnsAsync(Array.Empty<GetCustomerDto>());
         var cache = new CustomerCache(api.Object);
-
         await cache.GetSingle(1);
-        (await cache.Search(searchable)).Should().BeEmpty();
-        (await cache.GetSingle(1)).Should().BeSameAs(first);
+
+        // Act
+        var results = await cache.Search(searchable);
+        GetCustomerDto result = await cache.GetSingle(1);
+
+        // Assert
+        results.Should().BeEmpty();
+        result.Should().BeSameAs(first);
     }
 
     [Test]
     public async Task SearchComplex_AfterGetAll_ReusesCanonicalReferencesInResultOrder()
     {
+        // Arrange
         var api = new Mock<ICustomerApi>(MockBehavior.Strict);
-        var first = DtoFactory.CreateGetCustomer(1, 1);
-        var second = DtoFactory.CreateGetCustomer(2, 1);
+        GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1);
+        GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1);
         var searchable = new ComplexSearchableCustomer();
         api.Setup(x => x.GetAll()).ReturnsAsync(new[] { first, second });
         api.Setup(x => x.SearchComplex(searchable)).ReturnsAsync(new[]
@@ -69,9 +87,12 @@ public class EntityCacheTests
             DtoFactory.CreateGetCustomer(2, 1), DtoFactory.CreateGetCustomer(1, 1),
         });
         var cache = new CustomerCache(api.Object);
-
         await cache.GetAll();
+
+        // Act
         var result = (await cache.SearchComplex(searchable)).ToList();
+
+        // Assert
         result.Should().HaveCount(2);
         result[0].Should().BeSameAs(second);
         result[1].Should().BeSameAs(first);
@@ -80,26 +101,36 @@ public class EntityCacheTests
     [Test]
     public async Task GetSingle_WithChangedNestedCustomer_ReplacesOrderReference()
     {
+        // Arrange
         var api = new Mock<IOrderApi>(MockBehavior.Strict);
-        var first = DtoFactory.CreateGetOrder(1, 1, DtoFactory.CreateGetCustomer(2, 1));
-        var second = DtoFactory.CreateGetOrder(1, 1, DtoFactory.CreateGetCustomer(2, 2));
+        GetOrderDto first = DtoFactory.CreateGetOrder(1, 1, DtoFactory.CreateGetCustomer(2, 1));
+        GetOrderDto second = DtoFactory.CreateGetOrder(1, 1, DtoFactory.CreateGetCustomer(2, 2));
         api.SetupSequence(x => x.GetSingle(1)).ReturnsAsync(first).ReturnsAsync(second);
         var cache = new OrderCache(api.Object);
-
         await cache.GetSingle(1);
-        (await cache.GetSingle(1)).Should().BeSameAs(second);
+
+        // Act
+        GetOrderDto result = await cache.GetSingle(1);
+
+        // Assert
+        result.Should().BeSameAs(second);
     }
 
     [Test]
     public async Task GetSingle_WithUnchangedNestedCustomer_RetainsOrderReference()
     {
+        // Arrange
         var api = new Mock<IOrderApi>(MockBehavior.Strict);
-        var first = DtoFactory.CreateGetOrder(1, 1, DtoFactory.CreateGetCustomer(2, 1));
-        var second = DtoFactory.CreateGetOrder(1, 1, DtoFactory.CreateGetCustomer(2, 1));
+        GetOrderDto first = DtoFactory.CreateGetOrder(1, 1, DtoFactory.CreateGetCustomer(2, 1));
+        GetOrderDto second = DtoFactory.CreateGetOrder(1, 1, DtoFactory.CreateGetCustomer(2, 1));
         api.SetupSequence(x => x.GetSingle(1)).ReturnsAsync(first).ReturnsAsync(second);
         var cache = new OrderCache(api.Object);
-
         await cache.GetSingle(1);
-        (await cache.GetSingle(1)).Should().BeSameAs(first);
+
+        // Act
+        GetOrderDto result = await cache.GetSingle(1);
+
+        // Assert
+        result.Should().BeSameAs(first);
     }
 }
