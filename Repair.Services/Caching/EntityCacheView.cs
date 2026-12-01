@@ -24,6 +24,9 @@ public sealed class EntityCacheView<TSearchable, TComplexSearchable, TGetDto> : 
     private readonly Func<Task<IEnumerable<TGetDto>>> getAll;
     private readonly Func<TSearchable, Task<IEnumerable<TGetDto>>> search;
     private readonly Func<TComplexSearchable, Task<IEnumerable<TGetDto>>> searchComplex;
+    private readonly Func<IReadOnlyList<TGetDto>?> getCachedAll;
+    private readonly Func<TSearchable, IReadOnlyList<TGetDto>?> getCachedSearch;
+    private readonly Func<TComplexSearchable, IReadOnlyList<TGetDto>?> getCachedComplex;
     private TSearchable? searchable;
     private TComplexSearchable? complexSearchable;
     private long requestVersion;
@@ -45,7 +48,10 @@ public sealed class EntityCacheView<TSearchable, TComplexSearchable, TGetDto> : 
         Func<Action, Task> dispatch, Action<EntityCacheView<TSearchable, TComplexSearchable, TGetDto>> release,
         Func<Task<IEnumerable<TGetDto>>> getAll,
         Func<TSearchable, Task<IEnumerable<TGetDto>>> search,
-        Func<TComplexSearchable, Task<IEnumerable<TGetDto>>> searchComplex)
+        Func<TComplexSearchable, Task<IEnumerable<TGetDto>>> searchComplex,
+        Func<IReadOnlyList<TGetDto>?> getCachedAll,
+        Func<TSearchable, IReadOnlyList<TGetDto>?> getCachedSearch,
+        Func<TComplexSearchable, IReadOnlyList<TGetDto>?> getCachedComplex)
     {
         this.getSnapshot = getSnapshot;
         this.dispatch = dispatch;
@@ -53,6 +59,9 @@ public sealed class EntityCacheView<TSearchable, TComplexSearchable, TGetDto> : 
         this.getAll = getAll;
         this.search = search;
         this.searchComplex = searchComplex;
+        this.getCachedAll = getCachedAll;
+        this.getCachedSearch = getCachedSearch;
+        this.getCachedComplex = getCachedComplex;
         Items = new ReadOnlyObservableCollection<TGetDto>(items);
     }
 
@@ -76,36 +85,65 @@ public sealed class EntityCacheView<TSearchable, TComplexSearchable, TGetDto> : 
     /// <remarks>
     /// Only one of the simple and complex criteria is active at a time.
     /// </remarks>
-    private async Task ApplyFilter(TSearchable? simple, TComplexSearchable? complex)
-    {
-        await Dispatch(() =>
+    private Task ApplyFilter(TSearchable? simple, TComplexSearchable? complex)
+        => Retrieve(() =>
         {
+            bool changed = !Equals(searchable, simple) || !Equals(complexSearchable, complex);
             searchable = simple;
             complexSearchable = complex;
-            requestVersion++;
+            return changed;
         });
-        await Refresh();
-    }
 
     /// <inheritdoc/>
-    public async Task Refresh()
-    {
-        if (disposed)
-        {
-            return;
-        }
+    public Task Refresh() => Retrieve(() => false);
 
+    /// <summary>
+    /// Captures the request and displays known membership before requesting fresh data.
+    /// </summary>
+    /// <remarks>
+    /// A changed filter with unknown membership clears the view. Ordinary refreshes retain existing membership on a cache miss.
+    /// </remarks>
+    private async Task Retrieve(Func<bool> updateFilter)
+    {
         long version = 0;
         Func<Task<IEnumerable<TGetDto>>>? retrieve = null;
         await Dispatch(() =>
         {
+            bool changed = updateFilter();
             version = ++requestVersion;
             retrieve = CreateRetrieval();
+            ApplyCachedResults(changed);
         });
         if (retrieve is not null)
         {
             await SetResults(await retrieve(), version);
         }
+    }
+
+    /// <summary>
+    /// Applies last known membership for the active filter, distinguishing an empty result from an unknown result.
+    /// </summary>
+    private void ApplyCachedResults(bool filterChanged)
+    {
+        IReadOnlyList<TGetDto>? cached = GetCachedResults();
+        if (cached is not null || filterChanged)
+        {
+            resultIds = cached?.Select(item => item.Id).Distinct().ToArray() ?? [];
+            Synchronize();
+        }
+    }
+
+    /// <summary>
+    /// Resolves cached membership for the active simple, complex or unfiltered query.
+    /// </summary>
+    private IReadOnlyList<TGetDto>? GetCachedResults()
+    {
+        if (complexSearchable is { } complex)
+        {
+            return getCachedComplex(complex);
+        }
+
+        return searchable is { } simple ? getCachedSearch(simple) : getCachedAll();
     }
 
     /// <summary>

@@ -34,8 +34,8 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
     /// <inheritdoc/>
     public IEntityCacheView<TSearchable, TComplexSearchable, TGetDto> CreateView(Func<Action, Task> dispatch)
     {
-        var view = new EntityCacheView<TSearchable, TComplexSearchable, TGetDto>(GetSnapshot, dispatch, RemoveView,
-            GetAll, Search, SearchComplex);
+        var view = new EntityCacheView<TSearchable, TComplexSearchable, TGetDto>(GetSnapshot, dispatch, RemoveView, GetAll, Search, SearchComplex,
+            GetCached, GetCached, GetCached);
         lock (storageLock)
         {
             views.Add(view);
@@ -96,9 +96,7 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
 
     /// <inheritdoc/>
     public async Task<IEnumerable<TGetDto>> GetAll()
-    {
-        return await SynchronizeResults(await api.GetAll(), ids => allResultIds = ids);
-    }
+        => await SynchronizeResults(await api.GetAll(), ids => allResultIds = ids);
 
     /// <inheritdoc/>
     public async Task<IEnumerable<TGetDto>> Search(TSearchable searchable)
@@ -149,9 +147,7 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
     /// Missing canonical IDs are omitted. The returned array is independent of internal membership storage.
     /// </remarks>
     private IReadOnlyList<TGetDto>? ResolveResults(int[]? ids)
-    {
-        return ids?.Where(entities.ContainsKey).Select(id => entities[id]).ToArray();
-    }
+        => ids?.Where(entities.ContainsKey).Select(id => entities[id]).ToArray();
 
     /// <summary>
     /// Synchronizes API results and records their query membership atomically before notifying active views.
@@ -161,8 +157,7 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
     /// The membership callback executes under the storage lock. No lock is held while awaiting view updates.
     /// Response ordering is not yet protected against older concurrent requests.
     /// </remarks>
-    private async Task<IEnumerable<TGetDto>> SynchronizeResults(
-        IEnumerable<TGetDto> incoming, Action<int[]> storeMembership)
+    private async Task<IEnumerable<TGetDto>> SynchronizeResults(IEnumerable<TGetDto> incoming, Action<int[]> storeMembership)
     {
         IEnumerable<TGetDto> result;
         lock (storageLock)

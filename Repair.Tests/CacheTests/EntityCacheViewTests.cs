@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Moq;
@@ -17,13 +18,134 @@ public class EntityCacheViewTests
     public class Refresh
     {
         [Test]
+        public async Task WithCachedResults_DisplaysBeforeApiCompletes()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1, "Zoe");
+            GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1, "Anna");
+            var pending = new TaskCompletionSource<IEnumerable<GetCustomerDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            api.SetupSequence(x => x.GetAll()).ReturnsAsync(new[] { first, second }).Returns(pending.Task);
+            var cache = new CustomerCache(api.Object);
+            await cache.GetAll();
+            using var view = cache.CreateView(Dispatch);
+
+            // Act
+            Task request = view.Refresh();
+
+            // Assert
+            try
+            {
+                request.IsCompleted.Should().BeFalse();
+                view.Items.Select(x => x.Id).Should().Equal(1, 2);
+            }
+            finally
+            {
+                pending.SetResult(new[] { second });
+                await request;
+            }
+            view.Items.Should().ContainSingle().Which.Should().BeSameAs(second);
+        }
+
+        [Test]
+        public async Task WithoutCachedResults_WaitsForApi()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1, "Zoe");
+            GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1, "Anna");
+            var pending = new TaskCompletionSource<IEnumerable<GetCustomerDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            api.Setup(x => x.GetAll()).Returns(pending.Task);
+            var cache = new CustomerCache(api.Object);
+            using var view = cache.CreateView(Dispatch);
+
+            // Act
+            Task request = view.Refresh();
+
+            // Assert
+            try
+            {
+                request.IsCompleted.Should().BeFalse();
+                view.Items.Should().BeEmpty();
+            }
+            finally
+            {
+                pending.SetResult(new[] { second });
+                await request;
+            }
+            view.Items.Should().ContainSingle().Which.Should().BeSameAs(second);
+        }
+
+        [Test]
+        public async Task WithCachedResults_PreservesSorting()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1, "Zoe");
+            GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1, "Anna");
+            var pending = new TaskCompletionSource<IEnumerable<GetCustomerDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            api.SetupSequence(x => x.GetAll()).ReturnsAsync(new[] { first, second }).Returns(pending.Task);
+            var cache = new CustomerCache(api.Object);
+            await cache.GetAll();
+            using var view = cache.CreateView(Dispatch);
+            await view.Sort(nameof(GetCustomerDto.Name));
+
+            // Act
+            Task request = view.Refresh();
+
+            // Assert
+            try
+            {
+                request.IsCompleted.Should().BeFalse();
+                view.Items.Select(x => x.Id).Should().Equal(2, 1);
+            }
+            finally
+            {
+                pending.SetResult(new[] { second });
+                await request;
+            }
+            view.Items.Should().ContainSingle().Which.Should().BeSameAs(second);
+        }
+
+        [Test]
+        public async Task WithFailedApiRequest_RetainsCachedResults()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1, "Zoe");
+            GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1, "Anna");
+            var pending = new TaskCompletionSource<IEnumerable<GetCustomerDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            api.SetupSequence(x => x.GetAll()).ReturnsAsync(new[] { first, second }).Returns(pending.Task);
+            var cache = new CustomerCache(api.Object);
+            await cache.GetAll();
+            using var view = cache.CreateView(Dispatch);
+
+            // Act
+            Task request = view.Refresh();
+
+            // Assert
+            try
+            {
+                request.IsCompleted.Should().BeFalse();
+                view.Items.Select(x => x.Id).Should().Equal(1, 2);
+            }
+            finally
+            {
+                pending.SetException(new InvalidOperationException("API failed"));
+                Func<Task> complete = () => request;
+                await complete.Should().ThrowAsync<InvalidOperationException>();
+            }
+            view.Items.Select(x => x.Id).Should().Equal(1, 2);
+        }
+
+        [Test]
         public async Task WithoutSort_OrdersById()
         {
             // Arrange
             var api = new Mock<ICustomerApi>(MockBehavior.Strict);
             GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1, "Zoe");
             GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1, "Anna");
-            api.Setup(x => x.GetAll()).ReturnsAsync(new[] {second, first,});
+            api.Setup(x => x.GetAll()).ReturnsAsync(new[] { second, first });
             var cache = new CustomerCache(api.Object);
             using var left = cache.CreateView(Dispatch);
 
@@ -42,7 +164,7 @@ public class EntityCacheViewTests
             GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1, "Anna");
             GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1, "Peter");
             GetCustomerDto updated = DtoFactory.CreateGetCustomer(1, 2, "Zoe");
-            api.Setup(x => x.GetAll()).ReturnsAsync(new[] {first, second,});
+            api.Setup(x => x.GetAll()).ReturnsAsync(new[] { first, second });
             api.Setup(x => x.GetSingle(1)).ReturnsAsync(updated);
             var cache = new CustomerCache(api.Object);
             using var view = cache.CreateView(Dispatch);
@@ -65,7 +187,7 @@ public class EntityCacheViewTests
             GetOrderDto first = DtoFactory.CreateGetOrder(1, 1, DtoFactory.CreateGetCustomer(1, 1, "Anna"));
             GetOrderDto second = DtoFactory.CreateGetOrder(2, 1, DtoFactory.CreateGetCustomer(2, 1, "Peter"));
             GetOrderDto updated = DtoFactory.CreateGetOrder(1, 1, DtoFactory.CreateGetCustomer(1, 2, "Zoe"));
-            api.Setup(x => x.GetAll()).ReturnsAsync(new[] {first, second,});
+            api.Setup(x => x.GetAll()).ReturnsAsync(new[] { first, second });
             api.Setup(x => x.GetSingle(1)).ReturnsAsync(updated);
             var cache = new OrderCache(api.Object);
             using var view = cache.CreateView(Dispatch);
@@ -88,12 +210,11 @@ public class EntityCacheViewTests
             GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1, "Anna");
             GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1, "Peter");
             api.Setup(x => x.SearchComplex(It.Is<ComplexSearchableCustomer>(q =>
-                q.Name == "Anna" && q.Searchable.Id == 1))).ReturnsAsync(new[] {first,});
-            api.Setup(x => x.GetAll()).ReturnsAsync(new[] {first, second,});
+                q.Name == "Anna" && q.Searchable.Id == 1))).ReturnsAsync(new[] { first });
+            api.Setup(x => x.GetAll()).ReturnsAsync(new[] { first, second });
             var cache = new CustomerCache(api.Object);
             using var view = cache.CreateView(Dispatch);
-            var criteria = new ComplexSearchableCustomer
-                {Name = "Anna", Searchable = new SearchableCustomer {Id = 1,},};
+            var criteria = new ComplexSearchableCustomer { Name = "Anna", Searchable = new() { Id = 1 } };
             await view.Filter(criteria);
             criteria.Name = "Peter";
             criteria.Searchable.Id = 2;
@@ -116,7 +237,7 @@ public class EntityCacheViewTests
             var api = new Mock<ICustomerApi>(MockBehavior.Strict);
             GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1, "Zoe");
             GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1, "Anna");
-            api.Setup(x => x.GetAll()).ReturnsAsync(new[] {second, first,});
+            api.Setup(x => x.GetAll()).ReturnsAsync(new[] { second, first });
             var cache = new CustomerCache(api.Object);
             using var left = cache.CreateView(Dispatch);
             using var right = cache.CreateView(Dispatch);
@@ -139,7 +260,7 @@ public class EntityCacheViewTests
             var api = new Mock<ICustomerApi>(MockBehavior.Strict);
             GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1, "Zoe");
             GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1, "Anna");
-            api.Setup(x => x.GetAll()).ReturnsAsync(new[] {second, first,});
+            api.Setup(x => x.GetAll()).ReturnsAsync(new[] { second, first });
             var cache = new CustomerCache(api.Object);
             using var left = cache.CreateView(Dispatch);
             await left.Refresh();
@@ -161,7 +282,7 @@ public class EntityCacheViewTests
             GetOrderDto first = DtoFactory.CreateGetOrder(1, 1, customer);
             GetOrderDto second = DtoFactory.CreateGetOrder(2, 1, customer);
             first.BorrowedDevice = "Phone";
-            api.Setup(x => x.GetAll()).ReturnsAsync(new[] {first, second,});
+            api.Setup(x => x.GetAll()).ReturnsAsync(new[] { first, second });
             var cache = new OrderCache(api.Object);
             using var view = cache.CreateView(Dispatch);
             await view.Refresh();
@@ -177,14 +298,142 @@ public class EntityCacheViewTests
     public class Filter
     {
         [Test]
+        public async Task WithCachedSimpleCriteria_DisplaysBeforeApiCompletes()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1, "Zoe");
+            GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1, "Anna");
+            var pending = new TaskCompletionSource<IEnumerable<GetCustomerDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var criteria = new SearchableCustomer { Name = "Zoe" };
+            api.SetupSequence(x => x.Search(It.IsAny<SearchableCustomer>())).ReturnsAsync(new[] { first }).Returns(pending.Task);
+            var cache = new CustomerCache(api.Object);
+            await cache.Search(criteria);
+            using var view = cache.CreateView(Dispatch);
+
+            // Act
+            Task request = view.Filter(criteria);
+
+            // Assert
+            try
+            {
+                request.IsCompleted.Should().BeFalse();
+                view.Items.Should().ContainSingle().Which.Should().BeSameAs(first);
+            }
+            finally
+            {
+                pending.SetResult(new[] { second });
+                await request;
+            }
+            view.Items.Should().ContainSingle().Which.Should().BeSameAs(second);
+        }
+
+        [Test]
+        public async Task WithCachedComplexCriteria_DisplaysBeforeApiCompletes()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1, "Zoe");
+            GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1, "Anna");
+            var pending = new TaskCompletionSource<IEnumerable<GetCustomerDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var criteria = new ComplexSearchableCustomer { Name = "Zoe" };
+            api.SetupSequence(x => x.SearchComplex(It.IsAny<ComplexSearchableCustomer>())).ReturnsAsync(new[] { first }).Returns(pending.Task);
+            var cache = new CustomerCache(api.Object);
+            await cache.SearchComplex(criteria);
+            using var view = cache.CreateView(Dispatch);
+
+            // Act
+            Task request = view.Filter(criteria);
+
+            // Assert
+            try
+            {
+                request.IsCompleted.Should().BeFalse();
+                view.Items.Should().ContainSingle().Which.Should().BeSameAs(first);
+            }
+            finally
+            {
+                pending.SetResult(new[] { second });
+                await request;
+            }
+            view.Items.Should().ContainSingle().Which.Should().BeSameAs(second);
+        }
+
+        [Test]
+        public async Task WithUncachedCriteria_ClearsPreviousMembership()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1, "Zoe");
+            GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1, "Anna");
+            var pending = new TaskCompletionSource<IEnumerable<GetCustomerDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var criteria = new SearchableCustomer { Name = "Anna" };
+            api.Setup(x => x.GetAll()).ReturnsAsync(new[] { first, second });
+            api.Setup(x => x.Search(It.IsAny<SearchableCustomer>())).Returns(pending.Task);
+            var cache = new CustomerCache(api.Object);
+            using var view = cache.CreateView(Dispatch);
+            await view.Refresh();
+
+            // Act
+            Task request = view.Filter(criteria);
+
+            // Assert
+            try
+            {
+                request.IsCompleted.Should().BeFalse();
+                view.Items.Should().BeEmpty();
+            }
+            finally
+            {
+                pending.SetResult(new[] { second });
+                await request;
+            }
+            view.Items.Should().ContainSingle().Which.Should().BeSameAs(second);
+        }
+
+        [Test]
+        public async Task WithCachedEmptyResults_ClearsPreviousMembership()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1, "Zoe");
+            GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1, "Anna");
+            var pending = new TaskCompletionSource<IEnumerable<GetCustomerDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var criteria = new SearchableCustomer { Name = "Anna" };
+            api.Setup(x => x.GetAll()).ReturnsAsync(new[] { first, second });
+            api.SetupSequence(x => x.Search(It.IsAny<SearchableCustomer>())).ReturnsAsync(Array.Empty<GetCustomerDto>()).Returns(pending.Task);
+            var cache = new CustomerCache(api.Object);
+            await cache.Search(criteria);
+            using var view = cache.CreateView(Dispatch);
+            await view.Refresh();
+
+            // Act
+            Task request = view.Filter(criteria);
+
+            // Assert
+            try
+            {
+                request.IsCompleted.Should().BeFalse();
+                view.Items.Should().BeEmpty();
+            }
+            finally
+            {
+                pending.SetResult(new[] { second });
+                await request;
+            }
+            view.Items.Should().ContainSingle().Which.Should().BeSameAs(second);
+        }
+
+        [Test]
         public async Task MaintainsIndependentViewMembership()
         {
             // Arrange
             var api = new Mock<ICustomerApi>(MockBehavior.Strict);
             GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1, "Zoe");
             GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1, "Anna");
-            api.Setup(x => x.GetAll()).ReturnsAsync(new[] {second, first,});
-            api.Setup(x => x.Search(It.Is<SearchableCustomer>(q => q.Name == "Anna"))).ReturnsAsync(new[] {second,});
+            api.Setup(x => x.GetAll()).ReturnsAsync(new[] { second, first });
+            api.Setup(x => x.Search(It.Is<SearchableCustomer>(q => q.Name == "Anna")))
+                .ReturnsAsync(new[] { second });
             var cache = new CustomerCache(api.Object);
             using var left = cache.CreateView(Dispatch);
             using var right = cache.CreateView(Dispatch);
@@ -194,7 +443,7 @@ public class EntityCacheViewTests
             await right.Sort(nameof(GetCustomerDto.Name), false);
 
             // Act
-            await right.Filter(new SearchableCustomer {Name = "Anna",});
+            await right.Filter(new SearchableCustomer { Name = "Anna" });
 
             // Assert
             right.Items.Should().ContainSingle().Which.Should().BeSameAs(second);
@@ -211,7 +460,7 @@ public class EntityCacheViewTests
             var api = new Mock<ICustomerApi>(MockBehavior.Strict);
             GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1);
             GetCustomerDto updated = DtoFactory.CreateGetCustomer(1, 2);
-            api.Setup(x => x.GetAll()).ReturnsAsync(new[] {first,});
+            api.Setup(x => x.GetAll()).ReturnsAsync(new[] { first });
             api.Setup(x => x.GetSingle(1)).ReturnsAsync(updated);
             var cache = new CustomerCache(api.Object);
             using var view = cache.CreateView(Dispatch);
@@ -229,6 +478,38 @@ public class EntityCacheViewTests
     public class ClearFilter
     {
         [Test]
+        public async Task WithCachedResults_DisplaysBeforeApiCompletes()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1, "Zoe");
+            GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1, "Anna");
+            var pending = new TaskCompletionSource<IEnumerable<GetCustomerDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            api.SetupSequence(x => x.GetAll()).ReturnsAsync(new[] { first, second }).Returns(pending.Task);
+            api.Setup(x => x.Search(It.IsAny<SearchableCustomer>())).ReturnsAsync(new[] { first });
+            var cache = new CustomerCache(api.Object);
+            await cache.GetAll();
+            using var view = cache.CreateView(Dispatch);
+            await view.Filter(new SearchableCustomer { Name = "Zoe" });
+
+            // Act
+            Task request = view.ClearFilter();
+
+            // Assert
+            try
+            {
+                request.IsCompleted.Should().BeFalse();
+                view.Items.Select(x => x.Id).Should().Equal(1, 2);
+            }
+            finally
+            {
+                pending.SetResult(new[] { second });
+                await request;
+            }
+            view.Items.Should().ContainSingle().Which.Should().BeSameAs(second);
+        }
+
+        [Test]
         public async Task RestoresAllEntities()
         {
             // Arrange
@@ -236,12 +517,11 @@ public class EntityCacheViewTests
             GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1, "Anna");
             GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1, "Peter");
             api.Setup(x => x.SearchComplex(It.Is<ComplexSearchableCustomer>(q =>
-                q.Name == "Anna" && q.Searchable.Id == 1))).ReturnsAsync(new[] {first,});
-            api.Setup(x => x.GetAll()).ReturnsAsync(new[] {first, second,});
+                q.Name == "Anna" && q.Searchable.Id == 1))).ReturnsAsync(new[] { first });
+            api.Setup(x => x.GetAll()).ReturnsAsync(new[] { first, second });
             var cache = new CustomerCache(api.Object);
             using var view = cache.CreateView(Dispatch);
-            var criteria = new ComplexSearchableCustomer
-                {Name = "Anna", Searchable = new SearchableCustomer {Id = 1,},};
+            var criteria = new ComplexSearchableCustomer { Name = "Anna", Searchable = new() { Id = 1 } };
             await view.Filter(criteria);
 
             // Act

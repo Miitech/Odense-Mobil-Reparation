@@ -8,7 +8,7 @@ namespace Repair.Abstractions.Services.Caching;
 /// Represents an independently filtered and sorted observable view of canonical cached entities.
 /// </summary>
 /// <remarks>
-/// Filtering is performed by the server. Canonical replacements update existing membership, but do not reevaluate the filter. Dispose the view when it is no longer needed.
+/// Cached query membership is displayed before fresh API retrieval. Changing to an uncached filter clears the view. Filtering is performed by the server. Canonical replacements update existing membership, but do not reevaluate the filter. Dispose the view when it is no longer needed.
 /// </remarks>
 public interface IEntityCacheView<TSearchable, TComplexSearchable, TGetDto> : IDisposable
     where TSearchable : class, ISearchable, new()
@@ -35,7 +35,7 @@ public interface IEntityCacheView<TSearchable, TComplexSearchable, TGetDto> : ID
     /// Retrieves entities using the remembered filter, or all entities if no filter is set.
     /// </summary>
     /// <remarks>
-    /// Replaces result membership with the IDs returned by the latest applicable request.
+    /// Displays cached membership when available, then replaces it with the IDs returned by the latest applicable request. On a cache miss, retains existing membership.
     /// </remarks>
     Task Refresh();
     /// <summary>
