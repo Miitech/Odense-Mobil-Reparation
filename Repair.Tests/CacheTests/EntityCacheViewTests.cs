@@ -256,6 +256,36 @@ public class EntityCacheViewTests
     public class Sort
     {
         [Test]
+        public async Task WithMixedCaseStrings_SortsIgnoringCase()
+        {
+            // Arrange
+            var api = new Mock<IOrderApi>(MockBehavior.Strict);
+            GetCustomerDto customer = DtoFactory.CreateGetCustomer(1, 1);
+
+            GetOrderDto first = DtoFactory.CreateGetOrder(1, 1, customer);
+            GetOrderDto second = DtoFactory.CreateGetOrder(2, 1, customer);
+            GetOrderDto third = DtoFactory.CreateGetOrder(3, 1, customer);
+
+            first.HandInWhat = "Samsung S23";
+            second.HandInWhat = "aaaaa";
+            third.HandInWhat = "Google Pixel 9";
+
+            api.Setup(x => x.GetAll()).ReturnsAsync(new[] {first, second, third,});
+
+            var cache = new OrderCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<OrderCache>.Instance);
+
+            using var view = cache.GetOrCreateView("OrdersPage-1", Dispatch);
+            await view.Refresh();
+
+            // Act
+            await view.Sort(nameof(GetOrderDto.HandInWhat), true);
+
+            // Assert
+            view.Items.Select(x => x.HandInWhat).Should().Equal("aaaaa", "Google Pixel 9", "Samsung S23");
+        }
+
+        [Test]
         public async Task MaintainsIndependentViewOrdering()
         {
             // Arrange

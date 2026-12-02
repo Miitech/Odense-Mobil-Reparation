@@ -270,9 +270,25 @@ public sealed class EntityCacheView<TSearchable, TComplexSearchable, TGetDto> : 
             return source.OrderBy(item => item.Id);
         }
 
+        var comparer = Comparer<object?>.Create(ComparePropertyValues);
+
         return sortAscending == false
-            ? source.OrderByDescending(item => GetPropertyValue(item, path))
-            : source.OrderBy(item => GetPropertyValue(item, path));
+            ? source.OrderByDescending(item => GetPropertyValue(item, path), comparer)
+            : source.OrderBy(item => GetPropertyValue(item, path), comparer);
+    }
+
+    /// <summary>
+    /// Compares string values using case-insensitive cultural sorting,
+    /// while retaining the default comparison behaviour for other types.
+    /// </summary>
+    private int ComparePropertyValues(object? first, object? second)
+    {
+        if (first is string firstString && second is string secondString)
+        {
+            return StringComparer.InvariantCultureIgnoreCase.Compare(firstString, secondString);
+        }
+
+        return Comparer<object?>.Default.Compare(first, second);
     }
 
     /// <summary>
