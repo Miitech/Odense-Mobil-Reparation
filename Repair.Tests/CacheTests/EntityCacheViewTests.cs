@@ -638,6 +638,33 @@ public class EntityCacheViewTests
     public class GetOrCreateView
     {
         [Test]
+        public async Task WithSynchronizationSubscribers_NotifiesBeforeAndAfterCollectionChanges()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            api.Setup(x => x.GetAll()).ReturnsAsync(new[] {DtoFactory.CreateGetCustomer(1, 1),});
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
+            using var view = cache.GetOrCreateView("CustomersPage-1", Dispatch);
+            var observations = new List<string>();
+            EventHandler before = (_, _) => observations.Add($"Before: {view.Items.Count}");
+            EventHandler after = (_, _) => observations.Add($"After: {view.Items.Count}");
+            view.Synchronizing += before;
+            view.Synchronized += after;
+
+            // Act
+            await view.Refresh();
+            view.Synchronizing -= before;
+            view.Synchronized -= after;
+            int count = observations.Count;
+            await view.Refresh();
+
+            // Assert
+            observations.Should().ContainInOrder("Before: 0", "After: 1");
+            observations.Should().HaveCount(count);
+        }
+
+        [Test]
         public void WithSameIdentifier_ReturnsSameView()
         {
             // Arrange

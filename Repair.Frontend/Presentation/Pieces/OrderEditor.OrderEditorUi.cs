@@ -109,7 +109,7 @@ internal sealed partial class OrderEditor
         private CustomersGrid CreateCustomersGrid()
         {
             CustomersGrid.CustomersGridArguments arguments = Logic.GetArgumentsFactory()
-                .CreateCustomersGridArguments(ViewModel.Arguments.Order?.CustomerId ??
+                .CreateCustomersGridArguments(ViewModel.Arguments.CustomerViewIdentifier, ViewModel.Arguments.Order?.CustomerId ??
                                               ViewModel.Arguments.SelectedCustomerId);
 
             ViewModel.CustomersGrid = new CustomersGrid(arguments);

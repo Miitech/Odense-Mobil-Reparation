@@ -18,6 +18,7 @@ internal sealed partial class CustomersGrid
         private readonly Debouncer debouncer;
         private readonly IUiDispatcher uiDispatcher;
         private readonly ILogger<CustomersGridLogic> logger;
+        private bool ownsSelectionUpdate;
 
         public CustomersGridLogic(CustomersGridViewModel viewModel) : base(viewModel)
         {
@@ -47,7 +48,10 @@ internal sealed partial class CustomersGrid
                 return;
             }
 
-            ViewModel.CacheView = customerCache.CreateView(DispatchCacheUpdate);
+            var view = customerCache.GetOrCreateView(ViewModel.Arguments.ViewIdentifier, uiDispatcher.Enqueue);
+            ViewModel.CacheView = view;
+            view.Synchronizing += CacheSynchronizing;
+            view.Synchronized += CacheSynchronized;
             ViewModel.DataGrid.UpdateSelectionSafely(() =>
             {
                 ViewModel.DataGrid.ItemsSource = ViewModel.CacheView.Items;
@@ -59,18 +63,34 @@ internal sealed partial class CustomersGrid
         public void Deactivate()
         {
             debouncer.Cancel();
-            ViewModel.CacheView?.Dispose();
+            if (ViewModel.CacheView is { } view)
+            {
+                view.Synchronizing -= CacheSynchronizing;
+                view.Synchronized -= CacheSynchronized;
+            }
             ViewModel.CacheView = null;
             ViewModel.DataGrid.UpdateSelectionSafely(() => ViewModel.DataGrid.ItemsSource = null);
         }
 
-        private Task DispatchCacheUpdate(Action action)
+        private void CacheSynchronizing(object? sender, EventArgs e)
         {
-            return uiDispatcher.Enqueue(() => ViewModel.DataGrid.UpdateSelectionSafely(() =>
+            ownsSelectionUpdate = ViewModel.DataGrid.BeginSelectionUpdate();
+        }
+
+        private void CacheSynchronized(object? sender, EventArgs e)
+        {
+            try
             {
-                action();
                 ViewModel.RestoreCustomerSelection();
-            }));
+            }
+            finally
+            {
+                if (ownsSelectionUpdate)
+                {
+                    ViewModel.DataGrid.EndSelectionUpdate();
+                    ownsSelectionUpdate = false;
+                }
+            }
         }
 
         private async Task RestoreSortAndRefresh()

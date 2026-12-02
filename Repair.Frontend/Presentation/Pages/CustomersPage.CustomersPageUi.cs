@@ -38,7 +38,7 @@ internal sealed partial class CustomersPage
 
         private CustomersGrid CreateCustomersGrid()
         {
-            CustomersGrid.CustomersGridArguments arguments = Logic.GetArgumentsFactory().CreateCustomersGridArguments();
+            CustomersGrid.CustomersGridArguments arguments = Logic.GetArgumentsFactory().CreateCustomersGridArguments($"{nameof(CustomersPage)}-1");
 
             var customersGrid = new CustomersGrid(arguments);
 

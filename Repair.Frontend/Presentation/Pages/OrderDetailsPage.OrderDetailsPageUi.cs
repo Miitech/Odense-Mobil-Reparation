@@ -35,7 +35,7 @@ internal sealed partial class OrderDetailsPage
         {
             ArgumentsFactory argumentsFactory = Logic.GetArgumentsFactory();
 
-            ViewModel.OrderEditor = new OrderEditor(argumentsFactory.CreateOrderEditorArguments());
+            ViewModel.OrderEditor = new OrderEditor(argumentsFactory.CreateOrderEditorArguments($"{nameof(OrderDetailsPage)}-1"));
 
             Logic.RegisterOrderEditorEvents();
 

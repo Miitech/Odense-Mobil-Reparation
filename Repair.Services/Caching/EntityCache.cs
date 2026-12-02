@@ -38,10 +38,6 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
     private sealed record CachedQuery(int[] EntityIds, long RequestSequence);
 
     /// <inheritdoc/>
-    public IEntityCacheView<TSearchable, TComplexSearchable, TGetDto> CreateView(Func<Action, Task> dispatch)
-        => GetOrCreateView(Guid.NewGuid().ToString(), dispatch);
-
-    /// <inheritdoc/>
     public IEntityCacheView<TSearchable, TComplexSearchable, TGetDto> GetOrCreateView(string identifier, Func<Action, Task> dispatch)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(identifier);

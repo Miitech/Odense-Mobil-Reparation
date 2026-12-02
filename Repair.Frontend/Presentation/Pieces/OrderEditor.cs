@@ -26,5 +26,5 @@ internal sealed partial class OrderEditor : Border
         Logic.UpdateReadOnlyState();
     }
 
-    internal sealed record OrderEditorArguments(GetOrderDto? Order = null, int SelectedCustomerId = 0);
+    internal sealed record OrderEditorArguments(string CustomerViewIdentifier, GetOrderDto? Order = null, int SelectedCustomerId = 0);
 }

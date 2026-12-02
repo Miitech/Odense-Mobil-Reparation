@@ -32,6 +32,7 @@ internal sealed partial class CustomersGrid : Border, INavigationRefreshable
         ICustomerCache CustomerCache,
         IUiDispatcher UiDispatcher,
         ILoggerFactory LoggerFactory,
+        string ViewIdentifier,
         int SelectedCustomerId = 0,
         int DebounceDelayMilliseconds = SearchSettings.DEFAULT_DEBOUNCE_DELAY_MILLISECONDS)
     {

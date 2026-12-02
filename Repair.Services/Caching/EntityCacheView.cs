@@ -71,6 +71,9 @@ public sealed class EntityCacheView<TSearchable, TComplexSearchable, TGetDto> : 
     /// <inheritdoc/>
     public ReadOnlyObservableCollection<TGetDto> Items { get; }
 
+    public event EventHandler? Synchronizing;
+    public event EventHandler? Synchronized;
+
     /// <inheritdoc/>
     public Task Filter(TSearchable criteria)
         => ApplyFilter(criteria.DeepClone(), null);
@@ -242,7 +245,15 @@ public sealed class EntityCacheView<TSearchable, TComplexSearchable, TGetDto> : 
     {
         IReadOnlyDictionary<int, TGetDto> snapshot = getSnapshot();
         IEnumerable<TGetDto> desired = resultIds.Where(snapshot.ContainsKey).Select(id => snapshot[id]);
-        items.SynchronizeItems(ApplySort(desired), ReferenceEquals);
+        try
+        {
+            Synchronizing?.Invoke(this, EventArgs.Empty);
+            items.SynchronizeItems(ApplySort(desired), ReferenceEquals);
+        }
+        finally
+        {
+            Synchronized?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     /// <summary>

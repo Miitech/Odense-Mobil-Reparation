@@ -14,13 +14,6 @@ public interface IEntityCache<TSearchable, TComplexSearchable, TAddDto, TUpdateD
     where TGetDto : class, IGetDto
 {
     /// <summary>
-    /// Creates an initially empty view with independent filtering and sorting.
-    /// </summary>
-    /// <remarks>
-    /// The dispatcher must execute collection updates on the appropriate thread. The caller owns the view and must dispose it when no longer needed.
-    /// </remarks>
-    IEntityCacheView<TSearchable, TComplexSearchable, TGetDto> CreateView(Func<Action, Task> dispatch);
-    /// <summary>
     /// Returns the registered view for an identifier, creating it if necessary.
     /// </summary>
     /// <remarks>

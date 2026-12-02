@@ -71,16 +71,16 @@ internal class ArgumentsFactory(
         return new DateTimePicker.DateTimePickerArguments(header, loggerFactory, initialValue, minuteIncrement, allowClear);
     }
 
-    internal CustomersGrid.CustomersGridArguments CreateCustomersGridArguments(int selectedCustomerId = 0)
+    internal CustomersGrid.CustomersGridArguments CreateCustomersGridArguments(string viewIdentifier, int selectedCustomerId = 0)
     {
         return new CustomersGrid.CustomersGridArguments(customerCache, uiDispatcher, loggerFactory,
-            selectedCustomerId, searchSettings.DebounceDelayMilliseconds);
+            viewIdentifier, selectedCustomerId, searchSettings.DebounceDelayMilliseconds);
     }
 
     internal OrderEditor.OrderEditorArguments CreateOrderEditorArguments(
-        GetOrderDto? order = null, int selectedCustomerId = 0)
+        string customerViewIdentifier, GetOrderDto? order = null, int selectedCustomerId = 0)
     {
-        return new OrderEditor.OrderEditorArguments(order, selectedCustomerId);
+        return new OrderEditor.OrderEditorArguments(customerViewIdentifier, order, selectedCustomerId);
     }
 
     internal OrderDetailsPage.OrderDetailsPageArguments CreateOrderDetailsPageArguments(int orderId)

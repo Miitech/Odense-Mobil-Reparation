@@ -17,9 +17,13 @@ internal static class DataGridFactory
         return updatingGrids.Contains(grid);
     }
 
+    public static bool BeginSelectionUpdate(this DataGrid grid) => updatingGrids.Add(grid);
+
+    public static void EndSelectionUpdate(this DataGrid grid) => updatingGrids.Remove(grid);
+
     public static void UpdateSelectionSafely(this DataGrid grid, Action update)
     {
-        bool ownsUpdate = updatingGrids.Add(grid);
+        bool ownsUpdate = grid.BeginSelectionUpdate();
         try
         {
             update();
@@ -28,7 +32,7 @@ internal static class DataGridFactory
         {
             if (ownsUpdate)
             {
-                updatingGrids.Remove(grid);
+                grid.EndSelectionUpdate();
             }
         }
     }

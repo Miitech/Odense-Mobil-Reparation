@@ -19,6 +19,11 @@ public interface IEntityCacheView<TSearchable, TComplexSearchable, TGetDto> : ID
     /// Exposes the observable collection without allowing consumers to modify its membership or ordering.
     /// </summary>
     ReadOnlyObservableCollection<TGetDto> Items { get; }
+
+    /// <summary>Raised on the dispatcher immediately before collection synchronization.</summary>
+    event EventHandler? Synchronizing;
+    /// <summary>Raised on the dispatcher after collection synchronization, including on failure.</summary>
+    event EventHandler? Synchronized;
     /// <summary>
     /// Stores simple search criteria and retrieves matching entities, replacing any previous filter.
     /// </summary>
