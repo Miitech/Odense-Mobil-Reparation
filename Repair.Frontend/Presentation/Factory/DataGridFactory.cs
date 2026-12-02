@@ -101,10 +101,18 @@ internal static class DataGridFactory
 
     public static void ScrollToSelectedItem(this DataGrid grid)
     {
-        if (grid.SelectedItem is not null)
+        if (grid.SelectedItem is not { } selectedItem)
         {
-            grid.ScrollIntoView(grid.SelectedItem, null);
+            return;
         }
+
+        grid.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            if (grid.IsLoaded && ReferenceEquals(grid.SelectedItem, selectedItem))
+            {
+                grid.ScrollIntoView(selectedItem, null);
+            }
+        });
     }
 
     private static void SortColumnClicked(object? sender, DataGridColumnEventArgs e, Action<DataGrid>? sortItems)
