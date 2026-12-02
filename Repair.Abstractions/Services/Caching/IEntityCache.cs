@@ -21,6 +21,14 @@ public interface IEntityCache<TSearchable, TComplexSearchable, TAddDto, TUpdateD
     /// </remarks>
     IEntityCacheView<TSearchable, TComplexSearchable, TGetDto> CreateView(Func<Action, Task> dispatch);
     /// <summary>
+    /// Returns the registered view for an identifier, creating it if necessary.
+    /// </summary>
+    /// <remarks>
+    /// The first dispatcher is retained for the lifetime of the view and must not capture a page or grid.
+    /// Dispose only when the view is permanently no longer needed, not during navigation.
+    /// </remarks>
+    IEntityCacheView<TSearchable, TComplexSearchable, TGetDto> GetOrCreateView(string identifier, Func<Action, Task> dispatch);
+    /// <summary>
     /// Retrieves one entity from the API and synchronizes its canonical instance.
     /// </summary>
     Task<TGetDto> GetSingle(int id);

@@ -31,7 +31,7 @@ public class CrossCacheInvalidationTests
         orders.Setup(x => x.GetAll()).ReturnsAsync(new[] { affected, unaffected });
         var customerCache = new CustomerCache(customers.Object, notifications, NullLogger<CustomerCache>.Instance);
         using var orderCache = new OrderCache(orders.Object, notifications, NullLogger<OrderCache>.Instance);
-        using var view = orderCache.CreateView(action => { action(); return Task.CompletedTask; });
+        using var view = orderCache.GetOrCreateView("view-1", action => { action(); return Task.CompletedTask; });
         await view.Refresh();
 
         // Act

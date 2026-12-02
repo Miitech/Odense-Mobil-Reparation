@@ -34,7 +34,7 @@ public class EntityCacheViewTests
             var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
                 NullLogger<CustomerCache>.Instance);
             await cache.GetAll();
-            using var view = cache.CreateView(Dispatch);
+            using var view = cache.GetOrCreateView("view-1", Dispatch);
 
             // Act
             Task request = view.Refresh();
@@ -67,7 +67,7 @@ public class EntityCacheViewTests
             api.Setup(x => x.GetAll()).Returns(pending.Task);
             var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
                 NullLogger<CustomerCache>.Instance);
-            using var view = cache.CreateView(Dispatch);
+            using var view = cache.GetOrCreateView("view-1", Dispatch);
 
             // Act
             Task request = view.Refresh();
@@ -101,7 +101,7 @@ public class EntityCacheViewTests
             var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
                 NullLogger<CustomerCache>.Instance);
             await cache.GetAll();
-            using var view = cache.CreateView(Dispatch);
+            using var view = cache.GetOrCreateView("view-1", Dispatch);
             await view.Sort(nameof(GetCustomerDto.Name));
 
             // Act
@@ -136,7 +136,7 @@ public class EntityCacheViewTests
             var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
                 NullLogger<CustomerCache>.Instance);
             await cache.GetAll();
-            using var view = cache.CreateView(Dispatch);
+            using var view = cache.GetOrCreateView("view-1", Dispatch);
 
             // Act
             Task request = view.Refresh();
@@ -167,7 +167,7 @@ public class EntityCacheViewTests
             api.Setup(x => x.GetAll()).ReturnsAsync(new[] {second, first,});
             var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
                 NullLogger<CustomerCache>.Instance);
-            using var left = cache.CreateView(Dispatch);
+            using var left = cache.GetOrCreateView("left-1", Dispatch);
 
             // Act
             await left.Refresh();
@@ -188,7 +188,7 @@ public class EntityCacheViewTests
             api.Setup(x => x.GetSingle(1)).ReturnsAsync(updated);
             var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
                 NullLogger<CustomerCache>.Instance);
-            using var view = cache.CreateView(Dispatch);
+            using var view = cache.GetOrCreateView("view-1", Dispatch);
             await view.Refresh();
             await view.Sort(nameof(GetCustomerDto.Name), true);
 
@@ -212,7 +212,7 @@ public class EntityCacheViewTests
             api.Setup(x => x.GetSingle(1)).ReturnsAsync(updated);
             var cache = new OrderCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
                 NullLogger<OrderCache>.Instance);
-            using var view = cache.CreateView(Dispatch);
+            using var view = cache.GetOrCreateView("view-1", Dispatch);
             await view.Refresh();
             await view.Sort($"{nameof(GetOrderDto.Customer)}.{nameof(GetCustomerDto.Name)}", true);
 
@@ -236,7 +236,7 @@ public class EntityCacheViewTests
             api.Setup(x => x.GetAll()).ReturnsAsync(new[] {first, second,});
             var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
                 NullLogger<CustomerCache>.Instance);
-            using var view = cache.CreateView(Dispatch);
+            using var view = cache.GetOrCreateView("view-1", Dispatch);
             var criteria = new ComplexSearchableCustomer
                 {Name = "Anna", Searchable = new SearchableCustomer {Id = 1,},};
             await view.Filter(criteria);
@@ -264,8 +264,8 @@ public class EntityCacheViewTests
             api.Setup(x => x.GetAll()).ReturnsAsync(new[] {second, first,});
             var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
                 NullLogger<CustomerCache>.Instance);
-            using var left = cache.CreateView(Dispatch);
-            using var right = cache.CreateView(Dispatch);
+            using var left = cache.GetOrCreateView("left-1", Dispatch);
+            using var right = cache.GetOrCreateView("right-1", Dispatch);
             await left.Refresh();
             await right.Refresh();
 
@@ -288,7 +288,7 @@ public class EntityCacheViewTests
             api.Setup(x => x.GetAll()).ReturnsAsync(new[] {second, first,});
             var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
                 NullLogger<CustomerCache>.Instance);
-            using var left = cache.CreateView(Dispatch);
+            using var left = cache.GetOrCreateView("left-1", Dispatch);
             await left.Refresh();
             await left.Sort(nameof(GetCustomerDto.Name));
 
@@ -311,7 +311,7 @@ public class EntityCacheViewTests
             api.Setup(x => x.GetAll()).ReturnsAsync(new[] {first, second,});
             var cache = new OrderCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
                 NullLogger<OrderCache>.Instance);
-            using var view = cache.CreateView(Dispatch);
+            using var view = cache.GetOrCreateView("view-1", Dispatch);
             await view.Refresh();
 
             // Act
@@ -340,7 +340,7 @@ public class EntityCacheViewTests
             var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
                 NullLogger<CustomerCache>.Instance);
             await cache.Search(criteria);
-            using var view = cache.CreateView(Dispatch);
+            using var view = cache.GetOrCreateView("view-1", Dispatch);
 
             // Act
             Task request = view.Filter(criteria);
@@ -376,7 +376,7 @@ public class EntityCacheViewTests
             var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
                 NullLogger<CustomerCache>.Instance);
             await cache.SearchComplex(criteria);
-            using var view = cache.CreateView(Dispatch);
+            using var view = cache.GetOrCreateView("view-1", Dispatch);
 
             // Act
             Task request = view.Filter(criteria);
@@ -411,7 +411,7 @@ public class EntityCacheViewTests
             api.Setup(x => x.Search(It.IsAny<SearchableCustomer>())).Returns(pending.Task);
             var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
                 NullLogger<CustomerCache>.Instance);
-            using var view = cache.CreateView(Dispatch);
+            using var view = cache.GetOrCreateView("view-1", Dispatch);
             await view.Refresh();
 
             // Act
@@ -449,7 +449,7 @@ public class EntityCacheViewTests
             var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
                 NullLogger<CustomerCache>.Instance);
             await cache.Search(criteria);
-            using var view = cache.CreateView(Dispatch);
+            using var view = cache.GetOrCreateView("view-1", Dispatch);
             await view.Refresh();
 
             // Act
@@ -481,8 +481,8 @@ public class EntityCacheViewTests
             api.Setup(x => x.Search(It.Is<SearchableCustomer>(q => q.Name == "Anna"))).ReturnsAsync(new[] {second,});
             var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
                 NullLogger<CustomerCache>.Instance);
-            using var left = cache.CreateView(Dispatch);
-            using var right = cache.CreateView(Dispatch);
+            using var left = cache.GetOrCreateView("left-1", Dispatch);
+            using var right = cache.GetOrCreateView("right-1", Dispatch);
             await left.Refresh();
             await right.Refresh();
             await left.Sort(nameof(GetCustomerDto.Name));
@@ -510,7 +510,7 @@ public class EntityCacheViewTests
             api.Setup(x => x.GetSingle(1)).ReturnsAsync(updated);
             var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
                 NullLogger<CustomerCache>.Instance);
-            using var view = cache.CreateView(Dispatch);
+            using var view = cache.GetOrCreateView("view-1", Dispatch);
             await view.Refresh();
             view.Dispose();
 
@@ -539,7 +539,7 @@ public class EntityCacheViewTests
             var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
                 NullLogger<CustomerCache>.Instance);
             await cache.GetAll();
-            using var view = cache.CreateView(Dispatch);
+            using var view = cache.GetOrCreateView("view-1", Dispatch);
             await view.Filter(new SearchableCustomer {Name = "Zoe",});
 
             // Act
@@ -572,7 +572,7 @@ public class EntityCacheViewTests
             api.Setup(x => x.GetAll()).ReturnsAsync(new[] {first, second,});
             var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
                 NullLogger<CustomerCache>.Instance);
-            using var view = cache.CreateView(Dispatch);
+            using var view = cache.GetOrCreateView("view-1", Dispatch);
             var criteria = new ComplexSearchableCustomer
                 {Name = "Anna", Searchable = new SearchableCustomer {Id = 1,},};
             await view.Filter(criteria);
@@ -600,7 +600,7 @@ public class EntityCacheViewTests
             api.Setup(x => x.UpdateSingle(1, dto)).ReturnsAsync(updated);
             var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
                 NullLogger<CustomerCache>.Instance);
-            using var view = cache.CreateView(Dispatch);
+            using var view = cache.GetOrCreateView("view-1", Dispatch);
             await view.Refresh();
 
             // Act
@@ -622,7 +622,7 @@ public class EntityCacheViewTests
             api.Setup(x => x.DeleteSingle(1)).Returns(Task.CompletedTask);
             var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
                 NullLogger<CustomerCache>.Instance);
-            using var view = cache.CreateView(Dispatch);
+            using var view = cache.GetOrCreateView("view-1", Dispatch);
             await view.Refresh();
 
             // Act
@@ -631,6 +631,163 @@ public class EntityCacheViewTests
             // Assert
             view.Items.Should().ContainSingle().Which.Should().BeSameAs(second);
             cache.GetCached().Should().BeNull();
+        }
+    }
+
+
+    public class GetOrCreateView
+    {
+        [Test]
+        public void WithSameIdentifier_ReturnsSameView()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
+            using var first = cache.GetOrCreateView("CustomersPage-1", Dispatch);
+
+            // Act
+            var second = cache.GetOrCreateView("CustomersPage-1", Dispatch);
+
+            // Assert
+            second.Should().BeSameAs(first);
+        }
+
+        [Test]
+        public void WithDifferentIdentifiers_ReturnsIndependentViews()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
+            using var first = cache.GetOrCreateView("CustomersPage-1", Dispatch);
+
+            // Act
+            using var second = cache.GetOrCreateView("CustomersPage-2", Dispatch);
+
+            // Assert
+            second.Should().NotBeSameAs(first);
+            second.Items.Should().NotBeSameAs(first.Items);
+        }
+
+        [Test]
+        public async Task WithExistingView_RetainsCollectionFilterAndSort()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1, "Zoe");
+            GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1, "Anna");
+            api.Setup(x => x.Search(It.Is<SearchableCustomer>(q => q.Name == "A")))
+                .ReturnsAsync(new[] {first, second,});
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
+            using var view = cache.GetOrCreateView("CustomersPage-1", Dispatch);
+            await view.Filter(new SearchableCustomer {Name = "A",});
+            await view.Sort(nameof(GetCustomerDto.Name));
+            var items = view.Items;
+
+            // Act
+            var reused = cache.GetOrCreateView("CustomersPage-1", Dispatch);
+
+            // Assert
+            reused.Items.Should().BeSameAs(items);
+            reused.Items.Select(x => x.Id).Should().Equal(2, 1);
+            api.Verify(x => x.Search(It.IsAny<SearchableCustomer>()), Times.Once);
+            await reused.Refresh();
+            reused.Items.Select(x => x.Id).Should().Equal(2, 1);
+            api.Verify(x => x.Search(It.Is<SearchableCustomer>(q => q.Name == "A")), Times.Exactly(2));
+        }
+
+        [Test]
+        public void AfterDisposal_CreatesNewView()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
+            var first = cache.GetOrCreateView("CustomersPage-1", Dispatch);
+            first.Dispose();
+
+            // Act
+            using var second = cache.GetOrCreateView("CustomersPage-1", Dispatch);
+            first.Dispose();
+
+            // Assert
+            second.Should().NotBeSameAs(first);
+            cache.GetOrCreateView("CustomersPage-1", Dispatch).Should().BeSameAs(second);
+        }
+
+        [Test]
+        public async Task WithConcurrentRequests_ReturnsSameView()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
+            var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var requests = Enumerable.Range(0, 8).Select(async _ =>
+            {
+                await start.Task;
+                return cache.GetOrCreateView("CustomersPage-1", Dispatch);
+            }).ToArray();
+
+            // Act
+            start.SetResult();
+            var views = await Task.WhenAll(requests);
+
+            // Assert
+            using var first = views[0];
+            views.Should().OnlyContain(view => ReferenceEquals(view, first));
+        }
+
+        [Test]
+        public async Task WithExistingView_RetainsOriginalDispatcher()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            api.Setup(x => x.GetAll()).ReturnsAsync(Array.Empty<GetCustomerDto>());
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
+            int dispatches = 0;
+            using var first = cache.GetOrCreateView("CustomersPage-1", action =>
+            {
+                dispatches++;
+                return Dispatch(action);
+            });
+
+            // Act
+            var reused = cache.GetOrCreateView("CustomersPage-1",
+                _ => throw new Exception("Replacement dispatcher must not be used"));
+            await reused.Refresh();
+
+            // Assert
+            dispatches.Should().BeGreaterThan(0);
+        }
+
+        [Test]
+        public async Task WithMultipleRegisteredViews_MutationSynchronizesBoth()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1);
+            GetCustomerDto updated = DtoFactory.CreateGetCustomer(1, 2);
+            updated.UpdatedDateTime = first.UpdatedDateTime.AddMinutes(1);
+            var dto = new UpdateCustomerDto();
+            api.Setup(x => x.GetAll()).ReturnsAsync(new[] {first,});
+            api.Setup(x => x.UpdateSingle(1, dto)).ReturnsAsync(updated);
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
+            using var left = cache.GetOrCreateView("CustomersPage-1", Dispatch);
+            using var right = cache.GetOrCreateView("OrderDetailsPage-1", Dispatch);
+            await left.Refresh();
+            await right.Refresh();
+
+            // Act
+            await cache.UpdateSingle(1, dto);
+
+            // Assert
+            left.Items.Should().ContainSingle().Which.Should().BeSameAs(updated);
+            right.Items.Should().ContainSingle().Which.Should().BeSameAs(updated);
         }
     }
 

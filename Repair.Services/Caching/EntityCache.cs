@@ -32,32 +32,47 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
     private readonly Dictionary<TSearchable, CachedQuery> searchResults = new();
     private readonly Dictionary<TComplexSearchable, CachedQuery> complexSearchResults = new();
 
-    private readonly HashSet<EntityCacheView<TSearchable, TComplexSearchable, TGetDto>> views = new();
+    private readonly Dictionary<string, EntityCacheView<TSearchable, TComplexSearchable, TGetDto>> views = new();
 
     private sealed record CachedEntity(TGetDto Entity, long RequestSequence);
     private sealed record CachedQuery(int[] EntityIds, long RequestSequence);
 
     /// <inheritdoc/>
     public IEntityCacheView<TSearchable, TComplexSearchable, TGetDto> CreateView(Func<Action, Task> dispatch)
+        => GetOrCreateView(Guid.NewGuid().ToString(), dispatch);
+
+    /// <inheritdoc/>
+    public IEntityCacheView<TSearchable, TComplexSearchable, TGetDto> GetOrCreateView(string identifier, Func<Action, Task> dispatch)
     {
-        var view = new EntityCacheView<TSearchable, TComplexSearchable, TGetDto>(GetSnapshot, dispatch, RemoveView, GetAll, Search, SearchComplex,
-            GetCached, GetCached, GetCached, logger);
+        ArgumentException.ThrowIfNullOrWhiteSpace(identifier);
+        ArgumentNullException.ThrowIfNull(dispatch);
+
         lock (storageLock)
         {
-            views.Add(view);
-        }
+            if (views.TryGetValue(identifier, out var existing))
+            {
+                return existing;
+            }
 
-        return view;
+            var view = new EntityCacheView<TSearchable, TComplexSearchable, TGetDto>(
+                GetSnapshot, dispatch, disposed => RemoveView(identifier, disposed), GetAll, Search, SearchComplex,
+                GetCached, GetCached, GetCached, logger);
+            views.Add(identifier, view);
+            return view;
+        }
     }
 
     /// <summary>
-    /// Unregisters a disposed view so that the cache no longer retains or synchronizes it.
+    /// Unregisters a disposed view without removing a replacement registered under the same identifier.
     /// </summary>
-    private void RemoveView(EntityCacheView<TSearchable, TComplexSearchable, TGetDto> view)
+    private void RemoveView(string identifier, EntityCacheView<TSearchable, TComplexSearchable, TGetDto> view)
     {
         lock (storageLock)
         {
-            views.Remove(view);
+            if (views.TryGetValue(identifier, out var current) && ReferenceEquals(current, view))
+            {
+                views.Remove(identifier);
+            }
         }
     }
 
@@ -86,7 +101,7 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
         EntityCacheView<TSearchable, TComplexSearchable, TGetDto>[] currentViews;
         lock (storageLock)
         {
-            currentViews = views.ToArray();
+            currentViews = views.Values.ToArray();
         }
 
         await Task.WhenAll(currentViews.Select(view => view.SynchronizeFromCache()));
