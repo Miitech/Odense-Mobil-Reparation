@@ -15,6 +15,7 @@ internal class ArgumentsFactory(
     ICustomerApi customerApi,
     ICustomerCache customerCache,
     IOrderApi orderApi,
+    IOrderCache orderCache,
     IUiDispatcher uiDispatcher,
     ILoggerFactory loggerFactory,
     INavigationService navigationService,
@@ -27,9 +28,9 @@ internal class ArgumentsFactory(
             loggerFactory, navigationService, reportApi);
     }
 
-    internal OrdersGrid.OrdersGridArguments CreateOrderGridArguments(int customerId = 0)
+    internal OrdersGrid.OrdersGridArguments CreateOrderGridArguments(string viewIdentifier, int customerId = 0)
     {
-        return new OrdersGrid.OrdersGridArguments(orderApi, uiDispatcher, loggerFactory, customerId, searchSettings.DebounceDelayMilliseconds);
+        return new OrdersGrid.OrdersGridArguments(orderCache, uiDispatcher, loggerFactory, viewIdentifier, customerId, searchSettings.DebounceDelayMilliseconds);
     }
 
     internal CustomersPage.CustomersPageArguments CreateCustomersPageArguments()

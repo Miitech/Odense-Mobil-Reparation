@@ -1,5 +1,8 @@
 using Repair.Models.Dto.Get;
-using System.Collections.ObjectModel;
+using Repair.Frontend.Presentation.Factory;
+using Repair.Abstractions.Services.Caching;
+using Repair.Models.Entity.Searchable;
+using Repair.Models.Entity.ComplexSearchable;
 using CommunityToolkit.WinUI.UI.Controls;
 
 namespace Repair.Frontend.Presentation.Pieces;
@@ -34,7 +37,12 @@ internal sealed partial class OrdersGrid
             get => Arguments.CustomerId;
         }
 
-        public ObservableCollection<GetOrderDto> Orders { get; } = [];
+        internal IEntityCacheView<SearchableOrder, ComplexSearchableOrder, GetOrderDto>? CacheView { get; set; }
+
+        public IEnumerable<GetOrderDto> Orders => CacheView?.Items ?? (IEnumerable<GetOrderDto>)Array.Empty<GetOrderDto>();
+
+        [ObservableProperty] private int selectedOrderId;
+        [ObservableProperty] private GetOrderDto? selectedOrder;
 
         [ObservableProperty] private string handInWhatSearchText = string.Empty;
         [ObservableProperty] private string borrowedDeviceSearchText = string.Empty;
@@ -92,6 +100,46 @@ internal sealed partial class OrdersGrid
         private void FireSearchChanged()
         {
             SearchChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        partial void OnSelectedOrderIdChanged(int value)
+        {
+            RestoreOrderSelection();
+        }
+
+        partial void OnSelectedOrderChanged(GetOrderDto? value)
+        {
+            if (DataGrid is not null && DataGrid.IsUpdatingSelection())
+            {
+                return;
+            }
+
+            SelectedOrderId = value?.Id ?? 0;
+        }
+
+        internal void RestoreOrderSelection()
+        {
+            if (DataGrid is null)
+            {
+                return;
+            }
+
+            DataGrid.UpdateSelectionSafely(() =>
+            {
+                GetOrderDto? visible = Orders.FirstOrDefault(x => x.Id == SelectedOrderId);
+                if (visible is not null || SelectedOrder?.Id != SelectedOrderId)
+                {
+                    SelectedOrder = visible;
+                }
+
+                bool selectionChanged = !ReferenceEquals(DataGrid.SelectedItem, visible);
+                DataGrid.SelectedItem = visible;
+
+                if (selectionChanged)
+                {
+                    DataGrid.ScrollToSelectedItem();
+                }
+            });
         }
     }
 }

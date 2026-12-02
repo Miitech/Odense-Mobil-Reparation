@@ -37,7 +37,7 @@ internal sealed partial class OrdersPage
 
         private OrdersGrid CreateOrdersGrid()
         {
-            OrdersGrid.OrdersGridArguments arguments = Logic.GetArgumentsFactory().CreateOrderGridArguments();
+            OrdersGrid.OrdersGridArguments arguments = Logic.GetArgumentsFactory().CreateOrderGridArguments($"{nameof(OrdersPage)}-1");
 
             ViewModel.OrdersGrid = new OrdersGrid(arguments);
 

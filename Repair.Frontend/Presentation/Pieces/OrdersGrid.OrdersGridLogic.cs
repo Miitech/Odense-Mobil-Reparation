@@ -1,13 +1,13 @@
 using Repair.Frontend.Services;
+using Repair.Frontend.Presentation.Pages;
 using Repair.Models.Dto.Get;
-using Repair.Models.Api;
+using Repair.Models.Services.Caching;
 using Repair.Frontend.Abstraction;
 using Repair.Frontend.Extensions;
 using Repair.Frontend.Presentation.Core;
 using Repair.Frontend.Presentation.Factory;
 using Repair.Models.Entity.ComplexSearchable;
 using Repair.Models.Entity.Searchable;
-using Repair.Models.Extensions;
 
 namespace Repair.Frontend.Presentation.Pieces;
 
@@ -15,14 +15,15 @@ internal sealed partial class OrdersGrid
 {
     internal sealed partial class OrdersGridLogic : BaseLogic<OrdersGridViewModel>
     {
-        private readonly IOrderApi orderApi;
+        private readonly IOrderCache orderCache;
         private readonly Debouncer debouncer;
         private readonly IUiDispatcher uiDispatcher;
         private readonly ILogger<OrdersGridLogic> logger;
+        private bool ownsSelectionUpdate;
 
         public OrdersGridLogic(OrdersGridViewModel viewModel) : base(viewModel)
         {
-            orderApi = ViewModel.Arguments.OrderApi;
+            orderCache = ViewModel.Arguments.OrderCache;
             uiDispatcher = ViewModel.Arguments.UiDispatcher;
             logger = ViewModel.Arguments.LoggerFactory.CreateLogger<OrdersGridLogic>();
 
@@ -41,7 +42,88 @@ internal sealed partial class OrdersGrid
             await debouncer.Run(SearchOrders, delayed: true);
         }
 
-        public void CancelPendingRefresh() => debouncer.Cancel();
+        public void Activate()
+        {
+            if (ViewModel.CacheView is not null)
+            {
+                return;
+            }
+
+            var view = orderCache.GetOrCreateView(ViewModel.Arguments.ViewIdentifier, uiDispatcher.Enqueue);
+            ViewModel.CacheView = view;
+            view.Synchronizing += CacheSynchronizing;
+            view.Synchronized += CacheSynchronized;
+            ViewModel.DataGrid.UpdateSelectionSafely(() =>
+            {
+                ViewModel.DataGrid.ItemsSource = ViewModel.CacheView.Items;
+                ViewModel.RestoreOrderSelection();
+            });
+            _ = RestoreSortAndRefresh();
+        }
+
+        public void Deactivate()
+        {
+            debouncer.Cancel();
+            if (ViewModel.CacheView is { } view)
+            {
+                view.Synchronizing -= CacheSynchronizing;
+                view.Synchronized -= CacheSynchronized;
+            }
+            ViewModel.CacheView = null;
+            if (ViewModel.Arguments.ViewIdentifier != $"{nameof(OrdersPage)}-1")
+            {
+                ViewModel.DataGrid.UpdateSelectionSafely(() => ViewModel.DataGrid.ItemsSource = null);
+            }
+        }
+
+        private void CacheSynchronizing(object? sender, EventArgs e)
+        {
+            ownsSelectionUpdate = ViewModel.DataGrid.BeginSelectionUpdate();
+        }
+
+        private void CacheSynchronized(object? sender, EventArgs e)
+        {
+            try
+            {
+                ViewModel.RestoreOrderSelection();
+            }
+            finally
+            {
+                if (ownsSelectionUpdate)
+                {
+                    ViewModel.DataGrid.EndSelectionUpdate();
+                    ownsSelectionUpdate = false;
+                }
+            }
+        }
+
+        private async Task RestoreSortAndRefresh()
+        {
+            var column = ViewModel.DataGrid.Columns.FirstOrDefault(x => x.SortDirection is not null);
+            await ApplySort(column?.Tag as string,
+                column?.SortDirection == CommunityToolkit.WinUI.UI.Controls.DataGridSortDirection.Ascending);
+            await RefreshOrders();
+        }
+
+        public async void SortOrders(string? propertyPath, bool? ascending)
+        {
+            await ApplySort(propertyPath, ascending);
+        }
+
+        private async Task ApplySort(string? propertyPath, bool? ascending)
+        {
+            try
+            {
+                if (ViewModel.CacheView is { } view)
+                {
+                    await view.Sort(propertyPath, ascending);
+                }
+            }
+            catch (Exception exception)
+            {
+                logger.LogError(exception, "Exception caught during sorting of Orders");
+            }
+        }
 
         public Task RefreshOrders() => debouncer.Run(SearchOrders, delayed: false);
 
@@ -49,15 +131,11 @@ internal sealed partial class OrdersGrid
         {
             try
             {
-                ComplexSearchableOrder searchable = CreateSearchableOrder();
-
-                List<GetOrderDto> orders = (await orderApi.SearchComplex(searchable)).ToList();
-                if (cancellationToken.IsCancellationRequested)
+                cancellationToken.ThrowIfCancellationRequested();
+                if (ViewModel.CacheView is { } view)
                 {
-                    return;
+                    await view.Filter(CreateSearchableOrder());
                 }
-
-                await ApplySearchResults(orders, cancellationToken);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -69,45 +147,14 @@ internal sealed partial class OrdersGrid
             }
         }
 
-        private Task ApplySearchResults(List<GetOrderDto> orders, CancellationToken cancellationToken)
+        internal void OrderSelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            logger.LogInformation(
-                "Order search returned {OrderCount} orders. CustomerId filter: {CustomerId}, Fuzzy search: {UseFuzzySearch}",
-                orders.Count, ViewModel.CustomerId, ViewModel.UseFuzzySearch);
-
-            return uiDispatcher.Enqueue(() =>
+            if (ViewModel.DataGrid.IsUpdatingSelection())
             {
-                if (cancellationToken.IsCancellationRequested)
-                {
-                    return;
-                }
+                return;
+            }
 
-                UpdateOrdersCollection(orders);
-            });
-        }
-
-        private void UpdateOrdersCollection(List<GetOrderDto> orders)
-        {
-            logger.LogDebug("Updating Orders collection. Existing count: {ExistingCount}", ViewModel.Orders.Count);
-
-            int? selectedId = (ViewModel.DataGrid.SelectedItem as GetOrderDto)?.Id;
-            orders = ViewModel.DataGrid.ApplyCurrentSort(orders).ToList();
-
-            ViewModel.DataGrid.UpdateSelectionSafely(() =>
-            {
-                ViewModel.Orders.SynchronizeItems(orders, HaveSameCustomerVersion);
-
-                ViewModel.DataGrid.SelectedItem = selectedId.HasValue
-                    ? ViewModel.Orders.FirstOrDefault(x => x.Id == selectedId.Value)
-                    : null;
-            });
-
-            logger.LogDebug("Orders collection updated. New count: {NewCount}", ViewModel.Orders.Count);
-        }
-
-        private bool HaveSameCustomerVersion(GetOrderDto current, GetOrderDto incoming)
-        {
-            return current.Customer.HasSameVersion(incoming.Customer);
+            ViewModel.SelectedOrder = ViewModel.DataGrid.SelectedItem as GetOrderDto;
         }
 
         private ComplexSearchableOrder CreateSearchableOrder()

@@ -1,5 +1,5 @@
 using Repair.Frontend.Settings;
-using Repair.Models.Api;
+using Repair.Models.Services.Caching;
 using CommunityToolkit.WinUI.UI.Controls;
 using Microsoft.UI.Dispatching;
 using Repair.Frontend.Abstraction;
@@ -23,17 +23,17 @@ internal sealed partial class OrdersGrid : Border, INavigationRefreshable
         var ui = new OrdersGridUi(Logic, ViewModel);
 
         Child = ui.CreateContentGrid();
-        Unloaded += (_, _) => Logic.CancelPendingRefresh();
-
-        _ = Logic.RefreshOrders();
+        Loaded += (_, _) => Logic.Activate();
+        Unloaded += (_, _) => Logic.Deactivate();
     }
 
     private OrdersGridLogic Logic { get; set; }
 
     internal record OrdersGridArguments(
-        IOrderApi OrderApi,
+        IOrderCache OrderCache,
         IUiDispatcher UiDispatcher,
         ILoggerFactory LoggerFactory,
+        string ViewIdentifier,
         int CustomerId = 0,
         int DebounceDelayMilliseconds = SearchSettings.DEFAULT_DEBOUNCE_DELAY_MILLISECONDS)
     {

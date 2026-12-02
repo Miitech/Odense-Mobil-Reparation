@@ -63,7 +63,7 @@ internal sealed partial class CustomerDetailsPage
             ArgumentsFactory argumentsFactory = Logic.GetArgumentsFactory();
 
             ViewModel.OrdersGrid = new OrdersGrid(
-                argumentsFactory.CreateOrderGridArguments(ViewModel.Arguments.CustomerId));
+                argumentsFactory.CreateOrderGridArguments($"{nameof(CustomerDetailsPage)}-1", ViewModel.Arguments.CustomerId));
 
             ViewModel.OrdersGrid.ViewModel.DataGrid.SelectionChanged += Logic.OrderClicked;
 
