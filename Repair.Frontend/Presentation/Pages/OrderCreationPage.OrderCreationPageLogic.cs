@@ -1,6 +1,6 @@
+using Repair.Models.Services.Caching;
 using Repair.Models.Dto.Add;
 using Repair.Models.Dto.Get;
-using Repair.Models.Api;
 using Repair.Frontend.Abstraction;
 using Repair.Frontend.Presentation.Core;
 using Repair.Frontend.Presentation.Pieces;
@@ -13,13 +13,13 @@ internal sealed partial class OrderCreationPage
 {
     private sealed class OrderCreationPageLogic : BaseLogic<OrderCreationPageViewModel>
     {
-        private readonly IOrderApi orderApi;
+        private readonly IOrderCache orderCache;
         private readonly INavigationService navigationService;
         private readonly ILogger<OrderCreationPageLogic> logger;
 
         public OrderCreationPageLogic(OrderCreationPageViewModel viewModel) : base(viewModel)
         {
-            orderApi = ViewModel.Arguments.OrderApi;
+            orderCache = ViewModel.Arguments.OrderCache;
             navigationService = ViewModel.Arguments.NavigationService;
             logger = ViewModel.Arguments.LoggerFactory.CreateLogger<OrderCreationPageLogic>();
         }
@@ -34,7 +34,7 @@ internal sealed partial class OrderCreationPage
                     return;
                 }
 
-                GetOrderDto newOrder = await orderApi.AddSingle(BuildNewOrder());
+                GetOrderDto newOrder = await orderCache.AddSingle(BuildNewOrder());
                 logger.LogInformation("Created order {OrderId} for customer {CustomerId}.", newOrder.Id,
                     newOrder.CustomerId);
 

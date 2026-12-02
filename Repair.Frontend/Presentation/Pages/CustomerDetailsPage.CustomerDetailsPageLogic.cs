@@ -1,8 +1,8 @@
+using Repair.Models.Services.Caching;
 using Repair.Frontend.Presentation.Factory;
 using Repair.Frontend.Services;
 using Repair.Models.Dto.Update;
 using Repair.Models.Dto.Get;
-using Repair.Models.Api;
 using CommunityToolkit.WinUI.UI.Controls;
 using Microsoft.UI.Dispatching;
 using Repair.Frontend.Abstraction;
@@ -16,31 +16,41 @@ internal sealed partial class CustomerDetailsPage
 {
     private sealed class CustomerDetailsPageLogic : BaseDetailsPageLogic<CustomerDetailsPageViewModel>
     {
-        private readonly ICustomerApi customerApi;
+        private readonly ICustomerCache customerCache;
         private readonly IUiDispatcher uiDispatcher;
         private readonly ILogger<CustomerDetailsPageLogic> logger;
 
         public CustomerDetailsPageLogic(CustomerDetailsPageViewModel viewModel) : base(viewModel)
         {
-            customerApi = ViewModel.Arguments.CustomerApi;
+            customerCache = ViewModel.Arguments.CustomerCache;
             uiDispatcher = ViewModel.Arguments.UiDispatcher;
             logger = ViewModel.Arguments.LoggerFactory.CreateLogger<CustomerDetailsPageLogic>();
         }
 
         internal async Task RefreshCustomer()
         {
-            GetCustomerDto customer = await customerApi.GetSingle(ViewModel.Arguments.CustomerId);
-
-            if (customer is null)
+            int id = ViewModel.Arguments.CustomerId;
+            GetCustomerDto? cached = customerCache.GetCached(id);
+            if (cached is not null)
             {
-                return;
+                ApplyCustomer(cached);
             }
 
-            uiDispatcher.TryEnqueue(() =>
+            GetCustomerDto fresh = await customerCache.GetSingle(id);
+            await uiDispatcher.Enqueue(() =>
             {
-                ViewModel.Customer = customer;
-                ApplyCustomerToEditor();
+                if (!ViewModel.IsEditing && !ViewModel.HasChanges && !ReferenceEquals(ViewModel.Customer, fresh))
+                {
+                    ApplyCustomer(fresh);
+                }
             });
+        }
+
+        private void ApplyCustomer(GetCustomerDto customer)
+        {
+            ViewModel.Customer = customer;
+            ApplyCustomerToEditor();
+            UpdateHasChanges();
         }
 
         internal void RegisterCustomerEditorEvents()
@@ -125,7 +135,7 @@ internal sealed partial class CustomerDetailsPage
                 return;
             }
 
-            await customerApi.DeleteSingle(ViewModel.Customer.Id);
+            await customerCache.DeleteSingle(ViewModel.Customer.Id);
 
             logger.LogInformation("Deleted customer {CustomerId}", ViewModel.Customer.Id);
 
@@ -139,7 +149,7 @@ internal sealed partial class CustomerDetailsPage
 
         protected override async Task SaveChanges()
         {
-            ViewModel.Customer = await customerApi.UpdateSingle(ViewModel.Customer.Id, BuildUpdateCustomer());
+            ViewModel.Customer = await customerCache.UpdateSingle(ViewModel.Customer.Id, BuildUpdateCustomer());
             logger.LogInformation("Saved changes to customer {CustomerId}.", ViewModel.Customer.Id);
         }
 

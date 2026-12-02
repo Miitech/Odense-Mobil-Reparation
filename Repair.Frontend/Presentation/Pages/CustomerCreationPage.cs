@@ -1,4 +1,4 @@
-using Repair.Models.Api;
+using Repair.Models.Services.Caching;
 using Repair.Frontend.Abstraction;
 using Repair.Frontend.Presentation.Factory;
 using Repair.Models.Entity.Searchable;
@@ -25,7 +25,7 @@ internal sealed partial class CustomerCreationPage : Border
     }
 
     internal sealed record CustomerCreationPageArguments(
-        ICustomerApi CustomerApi,
+        ICustomerCache CustomerCache,
         INavigationService NavigationService,
         ILoggerFactory LoggerFactory);
 }

@@ -42,6 +42,8 @@ public interface IEntityCache<TSearchable, TComplexSearchable, TAddDto, TUpdateD
     /// </summary>
     /// <remarks>Null means the query has not succeeded yet or was invalidated; an empty collection means it returned no entities.</remarks>
     IReadOnlyList<TGetDto>? GetCached();
+    /// <summary>Returns the canonical entity by ID without contacting the API, or null if not cached.</summary>
+    TGetDto? GetCached(int id);
     /// <summary>
     /// Resolves the last successful simple search for equivalent criteria without contacting the API.
     /// </summary>

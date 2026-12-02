@@ -1,7 +1,7 @@
+using Repair.Models.Services.Caching;
 using Repair.Frontend.Services;
 using Repair.Models.Dto.Update;
 using Repair.Models.Dto.Get;
-using Repair.Models.Api;
 using Microsoft.UI.Dispatching;
 using Repair.Frontend.Abstraction;
 using Repair.Frontend.Presentation.Core;
@@ -14,32 +14,41 @@ internal sealed partial class OrderDetailsPage
 {
     internal sealed class OrderDetailsPageLogic : BaseDetailsPageLogic<OrderDetailsPageViewModel>
     {
-        private readonly IOrderApi orderApi;
+        private readonly IOrderCache orderCache;
         private readonly IUiDispatcher uiDispatcher;
         private readonly ILogger<OrderDetailsPageLogic> logger;
 
         public OrderDetailsPageLogic(OrderDetailsPageViewModel viewModel) : base(viewModel)
         {
-            orderApi = ViewModel.Arguments.OrderApi;
+            orderCache = ViewModel.Arguments.OrderCache;
             uiDispatcher = ViewModel.Arguments.UiDispatcher;
             logger = ViewModel.Arguments.LoggerFactory.CreateLogger<OrderDetailsPageLogic>();
         }
 
         internal async Task RefreshOrder()
         {
-            GetOrderDto order = await orderApi.GetSingle(ViewModel.Arguments.OrderId);
-
-            if (order is null)
+            int id = ViewModel.Arguments.OrderId;
+            GetOrderDto? cached = orderCache.GetCached(id);
+            if (cached is not null)
             {
-                return;
+                ApplyOrder(cached);
             }
 
-            uiDispatcher.TryEnqueue(() =>
+            GetOrderDto fresh = await orderCache.GetSingle(id);
+            await uiDispatcher.Enqueue(() =>
             {
-                ViewModel.Order = order;
-                ApplyOrderToEditor();
-                UpdateHasChanges();
+                if (!ViewModel.IsEditing && !ViewModel.HasChanges && !ReferenceEquals(ViewModel.Order, fresh))
+                {
+                    ApplyOrder(fresh);
+                }
             });
+        }
+
+        private void ApplyOrder(GetOrderDto order)
+        {
+            ViewModel.Order = order;
+            ApplyOrderToEditor();
+            UpdateHasChanges();
         }
 
         internal void RegisterOrderEditorEvents()
@@ -149,7 +158,7 @@ internal sealed partial class OrderDetailsPage
                 return;
             }
 
-            await orderApi.DeleteSingle(ViewModel.Order.Id);
+            await orderCache.DeleteSingle(ViewModel.Order.Id);
 
             logger.LogInformation("Deleted order {OrderId}", ViewModel.Order.Id);
 
@@ -163,7 +172,7 @@ internal sealed partial class OrderDetailsPage
 
         protected override async Task SaveChanges()
         {
-            ViewModel.Order = await orderApi.UpdateSingle(ViewModel.Order.Id, BuildUpdateOrder());
+            ViewModel.Order = await orderCache.UpdateSingle(ViewModel.Order.Id, BuildUpdateOrder());
             logger.LogInformation("Saved changes to order {OrderId}.", ViewModel.Order.Id);
             logger.LogDebug(
                 "Order changes saved to Db. Customer navigation after save: Id={CustomerId}, Name='{CustomerName}'",

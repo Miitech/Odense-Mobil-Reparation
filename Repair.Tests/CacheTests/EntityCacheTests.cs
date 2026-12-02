@@ -478,6 +478,55 @@ public class EntityCacheTests
     public class GetCached
     {
         [Test]
+        public void WithUnknownId_ReturnsNull()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
+
+            // Act
+            var result = cache.GetCached(1);
+
+            // Assert
+            result.Should().BeNull();
+        }
+
+        [Test]
+        public async Task WithKnownId_ReturnsCanonicalInstance()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            GetCustomerDto customer = DtoFactory.CreateGetCustomer(1, 1);
+            api.Setup(x => x.GetAll()).ReturnsAsync(new[] { customer });
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
+            await cache.GetAll();
+
+            // Act
+            var result = cache.GetCached(1);
+
+            // Assert
+            result.Should().BeSameAs(customer);
+        }
+
+        [Test]
+        public async Task AfterDeletion_ReturnsNull()
+        {
+            // Arrange
+            var api = new Mock<ICustomerApi>(MockBehavior.Strict);
+            api.Setup(x => x.GetSingle(1)).ReturnsAsync(DtoFactory.CreateGetCustomer(1, 1));
+            api.Setup(x => x.DeleteSingle(1)).Returns(Task.CompletedTask);
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
+            await cache.GetSingle(1);
+            await cache.DeleteSingle(1);
+
+            // Act
+            var result = cache.GetCached(1);
+
+            // Assert
+            result.Should().BeNull();
+        }
+
+        [Test]
         public void WithoutPreviousQueries_ReturnsNull()
         {
             // Arrange

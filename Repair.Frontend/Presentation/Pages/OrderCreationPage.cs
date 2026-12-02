@@ -1,4 +1,4 @@
-using Repair.Models.Api;
+using Repair.Models.Services.Caching;
 using Repair.Frontend.Abstraction;
 using Repair.Frontend.Presentation.Factory;
 using Repair.Models.Entity.Searchable;
@@ -23,7 +23,7 @@ internal sealed partial class OrderCreationPage : Border
     }
 
     internal sealed record OrderCreationPageArguments(
-        IOrderApi OrderApi,
+        IOrderCache OrderCache,
         INavigationService NavigationService,
         ILoggerFactory LoggerFactory,
         int SelectedCustomerId = 0);

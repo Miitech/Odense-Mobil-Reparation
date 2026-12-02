@@ -1,6 +1,6 @@
+using Repair.Models.Services.Caching;
 using Repair.Models.Dto.Add;
 using Repair.Models.Dto.Get;
-using Repair.Models.Api;
 using Repair.Frontend.Abstraction;
 using Repair.Frontend.Presentation.Core;
 using Repair.Frontend.Presentation.Pieces;
@@ -13,13 +13,13 @@ internal sealed partial class CustomerCreationPage
 {
     private sealed class CustomerCreationPageLogic : BaseLogic<CustomerCreationPageViewModel>
     {
-        private readonly ICustomerApi customerApi;
+        private readonly ICustomerCache customerCache;
         private readonly INavigationService navigationService;
         private readonly ILogger<CustomerCreationPageLogic> logger;
 
         public CustomerCreationPageLogic(CustomerCreationPageViewModel viewModel) : base(viewModel)
         {
-            customerApi = ViewModel.Arguments.CustomerApi;
+            customerCache = ViewModel.Arguments.CustomerCache;
             navigationService = ViewModel.Arguments.NavigationService;
             logger = ViewModel.Arguments.LoggerFactory.CreateLogger<CustomerCreationPageLogic>();
         }
@@ -34,7 +34,7 @@ internal sealed partial class CustomerCreationPage
                     return;
                 }
 
-                GetCustomerDto newCustomer = await customerApi.AddSingle(BuildNewCustomer());
+                GetCustomerDto newCustomer = await customerCache.AddSingle(BuildNewCustomer());
                 logger.LogInformation("Created customer {CustomerId}.", newCustomer.Id);
 
                 CustomerDetailsPage.CustomerDetailsPageArguments arguments =

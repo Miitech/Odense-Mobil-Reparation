@@ -12,9 +12,7 @@ using Repair.Models.Entity.Searchable;
 namespace Repair.Frontend.Services;
 
 internal class ArgumentsFactory(
-    ICustomerApi customerApi,
     ICustomerCache customerCache,
-    IOrderApi orderApi,
     IOrderCache orderCache,
     IUiDispatcher uiDispatcher,
     ILoggerFactory loggerFactory,
@@ -24,7 +22,7 @@ internal class ArgumentsFactory(
 {
     internal CustomerDetailsPage.CustomerDetailsPageArguments CreateCustomerDetailsPageArguments(int customerId)
     {
-        return new CustomerDetailsPage.CustomerDetailsPageArguments(customerId, customerApi, uiDispatcher,
+        return new CustomerDetailsPage.CustomerDetailsPageArguments(customerId, customerCache, uiDispatcher,
             loggerFactory, navigationService, reportApi);
     }
 
@@ -45,7 +43,7 @@ internal class ArgumentsFactory(
 
     internal CustomerCreationPage.CustomerCreationPageArguments CreateCustomerCreationPageArguments()
     {
-        return new CustomerCreationPage.CustomerCreationPageArguments(customerApi, navigationService,
+        return new CustomerCreationPage.CustomerCreationPageArguments(customerCache, navigationService,
             loggerFactory);
     }
 
@@ -62,7 +60,7 @@ internal class ArgumentsFactory(
 
     internal OrderCreationPage.OrderCreationPageArguments CreateOrderCreationPageArguments(int selectedCustomerId = 0)
     {
-        return new OrderCreationPage.OrderCreationPageArguments(orderApi, navigationService, loggerFactory,
+        return new OrderCreationPage.OrderCreationPageArguments(orderCache, navigationService, loggerFactory,
             selectedCustomerId);
     }
 
@@ -86,7 +84,7 @@ internal class ArgumentsFactory(
 
     internal OrderDetailsPage.OrderDetailsPageArguments CreateOrderDetailsPageArguments(int orderId)
     {
-        return new OrderDetailsPage.OrderDetailsPageArguments(orderId, orderApi, uiDispatcher, loggerFactory,
+        return new OrderDetailsPage.OrderDetailsPageArguments(orderId, orderCache, uiDispatcher, loggerFactory,
             navigationService, reportApi);
     }
 }

@@ -1,3 +1,4 @@
+using Repair.Models.Services.Caching;
 using Repair.Abstractions.Api;
 using Repair.Models.Api;
 using Microsoft.UI.Dispatching;
@@ -30,7 +31,7 @@ internal sealed partial class OrderDetailsPage : Border
 
     internal sealed record OrderDetailsPageArguments(
         int OrderId,
-        IOrderApi OrderApi,
+        IOrderCache OrderCache,
         IUiDispatcher UiDispatcher,
         ILoggerFactory LoggerFactory,
         INavigationService NavigationService,

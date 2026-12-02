@@ -158,6 +158,17 @@ public abstract class EntityCache<TSearchable, TComplexSearchable, TAddDto, TUpd
     }
 
     /// <inheritdoc/>
+    public TGetDto? GetCached(int id)
+    {
+        lock (storageLock)
+        {
+            TGetDto? result = entities.GetValueOrDefault(id)?.Entity;
+            logger.LogDebug("Cache lookup for entity {EntityId}: {CacheHit}.", id, result is not null);
+            return result;
+        }
+    }
+
+    /// <inheritdoc/>
     public IReadOnlyList<TGetDto>? GetCached()
     {
         lock (storageLock)
