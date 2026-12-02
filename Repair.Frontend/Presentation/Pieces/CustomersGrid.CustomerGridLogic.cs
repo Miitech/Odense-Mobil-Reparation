@@ -1,4 +1,5 @@
 using Repair.Frontend.Services;
+using Repair.Frontend.Presentation.Pages;
 using Repair.Models.Dto.Get;
 using Repair.Models.Services.Caching;
 using Repair.Frontend.Abstraction;
@@ -69,7 +70,10 @@ internal sealed partial class CustomersGrid
                 view.Synchronized -= CacheSynchronized;
             }
             ViewModel.CacheView = null;
-            ViewModel.DataGrid.UpdateSelectionSafely(() => ViewModel.DataGrid.ItemsSource = null);
+            if (ViewModel.Arguments.ViewIdentifier != $"{nameof(CustomersPage)}-1")
+            {
+                ViewModel.DataGrid.UpdateSelectionSafely(() => ViewModel.DataGrid.ItemsSource = null);
+            }
         }
 
         private void CacheSynchronizing(object? sender, EventArgs e)

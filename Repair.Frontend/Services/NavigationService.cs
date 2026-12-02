@@ -22,6 +22,11 @@ namespace Repair.Frontend.Services
         /// <inheritdoc />
         public void NavigateTo(UIElement element, string name)
         {
+            if (navigationStack.TryPeek(out var current) && ReferenceEquals(current.Element, element))
+            {
+                return;
+            }
+
             navigationStack.Push((element, name));
 
             TimeSpan elapsed = UpdateFrameToTopElement();

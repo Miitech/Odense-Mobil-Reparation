@@ -19,6 +19,12 @@ public class OrdersPageRegionDefinition(ILogger<OrdersPageRegionDefinition> logg
     /// <inheritdoc />
     public UIElement CreateControl(IServiceProvider services)
     {
+        if (control is not null)
+        {
+            logger.LogDebug("Reusing {PageName} control.", nameof(OrdersPage));
+            return control;
+        }
+
         Stopwatch? sw = null;
 
         try
@@ -35,7 +41,7 @@ public class OrdersPageRegionDefinition(ILogger<OrdersPageRegionDefinition> logg
         finally
         {
             sw?.Stop();
-            logger.LogDebug("Constructed {PageName} in {Elapsed} ms.", nameof(OrdersPage), sw?.Elapsed.Milliseconds);
+            logger.LogDebug("Constructed {PageName} in {Elapsed} ms.", nameof(OrdersPage), sw?.Elapsed.TotalMilliseconds);
         }
     }
 
