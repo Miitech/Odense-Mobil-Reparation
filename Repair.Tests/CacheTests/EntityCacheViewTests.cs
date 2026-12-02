@@ -7,6 +7,7 @@ using FluentAssertions;
 using Moq;
 using Repair.Models.Api;
 using Repair.Models.Dto.Get;
+using Repair.Models.Dto.Add;
 using Repair.Models.Dto.Update;
 using Repair.Models.Entity.Searchable;
 using Repair.Models.Entity.ComplexSearchable;
@@ -587,6 +588,105 @@ public class EntityCacheViewTests
 
     public class Mutations
     {
+        [Test]
+        public async Task Create_WithAscendingOrderSort_InsertsAtCorrectPositionAfterRefresh()
+        {
+            // Arrange
+            var api = new Mock<IOrderApi>(MockBehavior.Strict);
+            GetCustomerDto customer = DtoFactory.CreateGetCustomer(1, 1);
+            GetOrderDto first = DtoFactory.CreateGetOrder(1, 1, customer);
+            GetOrderDto second = DtoFactory.CreateGetOrder(2, 1, customer);
+            GetOrderDto created = DtoFactory.CreateGetOrder(3, 1, customer);
+            first.HandInWhat = "Beta";
+            second.HandInWhat = "Samsung";
+            created.HandInWhat = "Alpha";
+            var dto = new AddOrderDto();
+            api.SetupSequence(x => x.SearchComplex(It.IsAny<ComplexSearchableOrder>()))
+                .ReturnsAsync(new[] {first, second,}).ReturnsAsync(new[] {first, second, created,});
+            api.Setup(x => x.AddSingle(dto)).ReturnsAsync(created);
+            var cache = new OrderCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<OrderCache>.Instance);
+            using var view = cache.GetOrCreateView("OrdersPage-1", Dispatch);
+            var criteria = new ComplexSearchableOrder();
+            await view.Filter(criteria);
+            await view.Sort(nameof(GetOrderDto.HandInWhat), true);
+
+            // Act
+            await cache.AddSingle(dto);
+            await view.Filter(criteria);
+
+            // Assert
+            view.Items.Select(x => x.Id).Should().Equal(3, 1, 2);
+            view.Items[0].Should().BeSameAs(created);
+        }
+
+        [Test]
+        public async Task Create_WithDescendingOrderSort_InsertsAtCorrectPositionAfterRefresh()
+        {
+            // Arrange
+            var api = new Mock<IOrderApi>(MockBehavior.Strict);
+            GetCustomerDto customer = DtoFactory.CreateGetCustomer(1, 1);
+            GetOrderDto first = DtoFactory.CreateGetOrder(1, 1, customer);
+            GetOrderDto second = DtoFactory.CreateGetOrder(2, 1, customer);
+            GetOrderDto created = DtoFactory.CreateGetOrder(3, 1, customer);
+            first.HandInWhat = "Beta";
+            second.HandInWhat = "Samsung";
+            created.HandInWhat = "Zulu";
+            var dto = new AddOrderDto();
+            api.SetupSequence(x => x.SearchComplex(It.IsAny<ComplexSearchableOrder>()))
+                .ReturnsAsync(new[] {first, second,}).ReturnsAsync(new[] {first, second, created,});
+            api.Setup(x => x.AddSingle(dto)).ReturnsAsync(created);
+            var cache = new OrderCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<OrderCache>.Instance);
+            using var view = cache.GetOrCreateView("OrdersPage-1", Dispatch);
+            var criteria = new ComplexSearchableOrder();
+            await view.Filter(criteria);
+            await view.Sort(nameof(GetOrderDto.HandInWhat), false);
+
+            // Act
+            await cache.AddSingle(dto);
+            await view.Filter(criteria);
+
+            // Assert
+            view.Items.Select(x => x.Id).Should().Equal(3, 2, 1);
+            view.Items[0].Should().BeSameAs(created);
+        }
+
+        [Test]
+        public async Task Update_WithChangedOrderSortProperty_RepositionsAfterMutationAndRefresh()
+        {
+            // Arrange
+            var api = new Mock<IOrderApi>(MockBehavior.Strict);
+            GetCustomerDto customer = DtoFactory.CreateGetCustomer(1, 1);
+            GetOrderDto first = DtoFactory.CreateGetOrder(1, 1, customer);
+            GetOrderDto second = DtoFactory.CreateGetOrder(2, 1, customer);
+            GetOrderDto updated = DtoFactory.CreateGetOrder(2, 2, customer);
+            first.HandInWhat = "Beta";
+            second.HandInWhat = "Samsung";
+            updated.HandInWhat = "Alpha";
+            updated.UpdatedDateTime = second.UpdatedDateTime.AddMinutes(1);
+            var dto = new UpdateOrderDto();
+            api.SetupSequence(x => x.SearchComplex(It.IsAny<ComplexSearchableOrder>()))
+                .ReturnsAsync(new[] {first, second,}).ReturnsAsync(new[] {first, updated,});
+            api.Setup(x => x.UpdateSingle(2, dto)).ReturnsAsync(updated);
+            var cache = new OrderCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<OrderCache>.Instance);
+            using var view = cache.GetOrCreateView("OrdersPage-1", Dispatch);
+            var criteria = new ComplexSearchableOrder();
+            await view.Filter(criteria);
+            await view.Sort(nameof(GetOrderDto.HandInWhat), true);
+
+            // Act
+            await cache.UpdateSingle(2, dto);
+            int[] afterMutation = view.Items.Select(x => x.Id).ToArray();
+            await view.Filter(criteria);
+
+            // Assert
+            afterMutation.Should().Equal(2, 1);
+            view.Items.Select(x => x.Id).Should().Equal(2, 1);
+            view.Items[0].Should().BeSameAs(updated);
+        }
+
         [Test]
         public async Task Update_ReplacesDisplayedReferenceAndInvalidatesMembership()
         {
