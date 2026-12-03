@@ -1,8 +1,8 @@
-using Repair.Frontend.Presentation.Factory;
-using Repair.Models.Dto.Get;
 using CommunityToolkit.WinUI.UI.Controls;
 using Repair.Frontend.Abstraction;
 using Repair.Frontend.Presentation.Core;
+using Repair.Frontend.Presentation.Factory;
+using Repair.Models.Dto.Get;
 
 namespace Repair.Frontend.Presentation.Pages;
 
@@ -36,7 +36,6 @@ internal sealed partial class OrdersPage
 
             var detailPage = new OrderDetailsPage(arguments);
             navigationService.NavigateTo(detailPage, "Order Details Page");
-
         }
 
         internal void CreateOrderClicked(object sender, RoutedEventArgs e)

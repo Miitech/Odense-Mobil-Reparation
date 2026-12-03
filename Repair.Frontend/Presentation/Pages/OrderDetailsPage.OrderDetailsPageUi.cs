@@ -1,5 +1,4 @@
 using Repair.Frontend.Extensions;
-using Repair.Frontend.Presentation.Core;
 using Repair.Frontend.Presentation.Core.Details;
 using Repair.Frontend.Presentation.Factory;
 using Repair.Frontend.Presentation.Pieces;
@@ -35,7 +34,8 @@ internal sealed partial class OrderDetailsPage
         {
             ArgumentsFactory argumentsFactory = Logic.GetArgumentsFactory();
 
-            ViewModel.OrderEditor = new OrderEditor(argumentsFactory.CreateOrderEditorArguments($"{nameof(OrderDetailsPage)}-1"));
+            ViewModel.OrderEditor =
+                new OrderEditor(argumentsFactory.CreateOrderEditorArguments($"{nameof(OrderDetailsPage)}-1"));
 
             Logic.RegisterOrderEditorEvents();
 

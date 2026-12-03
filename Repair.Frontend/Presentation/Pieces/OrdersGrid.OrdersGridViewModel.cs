@@ -1,9 +1,9 @@
-using Repair.Models.Dto.Get;
-using Repair.Frontend.Presentation.Factory;
-using Repair.Abstractions.Services.Caching;
-using Repair.Models.Entity.Searchable;
-using Repair.Models.Entity.ComplexSearchable;
 using CommunityToolkit.WinUI.UI.Controls;
+using Repair.Abstractions.Services.Caching;
+using Repair.Frontend.Presentation.Factory;
+using Repair.Models.Dto.Get;
+using Repair.Models.Entity.ComplexSearchable;
+using Repair.Models.Entity.Searchable;
 
 namespace Repair.Frontend.Presentation.Pieces;
 
@@ -11,10 +11,25 @@ internal sealed partial class OrdersGrid
 {
     internal sealed partial class OrdersGridViewModel(OrdersGridArguments arguments) : ObservableObject
     {
-        public OrdersGridArguments Arguments { get; } = arguments;
+        [ObservableProperty] private string borrowedDeviceSearchText = string.Empty;
+        [ObservableProperty] private string customerNameSearchText = string.Empty;
 
-        public event EventHandler? SearchChanged;
-        public event EventHandler? SearchTextChanged;
+        [ObservableProperty] private string handInWhatSearchText = string.Empty;
+
+        [ObservableProperty] private bool? isOrderComplete;
+        [ObservableProperty] private string repairWhatSearchText = string.Empty;
+        [ObservableProperty] private GetOrderDto? selectedOrder;
+
+        [ObservableProperty] private int selectedOrderId;
+
+        [ObservableProperty] [NotifyPropertyChangedFor(nameof(SearchModeText))]
+        private bool useFuzzySearch = true;
+
+        [ObservableProperty] private bool useHandInFromFilter;
+        [ObservableProperty] private bool useHandInToFilter;
+        [ObservableProperty] private bool useReturnedFromFilter;
+        [ObservableProperty] private bool useReturnedToFilter;
+        public OrdersGridArguments Arguments { get; } = arguments;
 
         internal DataGrid DataGrid { get; set; } = null!;
         internal TextBox HandInWhatSearchBox { get; set; } = null!;
@@ -39,28 +54,14 @@ internal sealed partial class OrdersGrid
 
         internal IEntityCacheView<SearchableOrder, ComplexSearchableOrder, GetOrderDto>? CacheView { get; set; }
 
-        public IEnumerable<GetOrderDto> Orders => CacheView?.Items ?? (IEnumerable<GetOrderDto>)Array.Empty<GetOrderDto>();
-
-        [ObservableProperty] private int selectedOrderId;
-        [ObservableProperty] private GetOrderDto? selectedOrder;
-
-        [ObservableProperty] private string handInWhatSearchText = string.Empty;
-        [ObservableProperty] private string borrowedDeviceSearchText = string.Empty;
-        [ObservableProperty] private string repairWhatSearchText = string.Empty;
-        [ObservableProperty] private string customerNameSearchText = string.Empty;
-
-        [ObservableProperty] [NotifyPropertyChangedFor(nameof(SearchModeText))]
-        private bool useFuzzySearch = true;
-
-        [ObservableProperty] private bool? isOrderComplete = null;
-
-        [ObservableProperty] private bool useHandInFromFilter;
-        [ObservableProperty] private bool useHandInToFilter;
-        [ObservableProperty] private bool useReturnedFromFilter;
-        [ObservableProperty] private bool useReturnedToFilter;
+        public IEnumerable<GetOrderDto> Orders =>
+            CacheView?.Items ?? (IEnumerable<GetOrderDto>) Array.Empty<GetOrderDto>();
 
         public string SearchModeText =>
             UseFuzzySearch ? "Fuzzy search" : "Exact search";
+
+        public event EventHandler? SearchChanged;
+        public event EventHandler? SearchTextChanged;
 
         partial void OnHandInWhatSearchTextChanged(string value)
         {

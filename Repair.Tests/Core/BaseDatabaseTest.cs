@@ -3,48 +3,48 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Repair.Persistence;
 
+namespace Repair.Tests.Core;
 
-namespace Repair.Tests.Core
+public abstract class BaseDatabaseTest : IDisposable
 {
-    public abstract class BaseDatabaseTest : IDisposable
+    private readonly SqliteConnection connection;
+    private readonly IDbContextFactory<RepairDatabaseContext> contextFactory;
+    private bool disposed;
+
+    protected BaseDatabaseTest()
     {
-        private readonly SqliteConnection connection;
-        private readonly IDbContextFactory<RepairDatabaseContext> contextFactory;
-        private bool disposed;
+        connection = new SqliteConnection("Data Source=:memory:");
+        connection.Open();
 
-        protected BaseDatabaseTest()
+        var optionsBuilder = new DbContextOptionsBuilder<RepairDatabaseContext>().UseSqlite(connection);
+
+        contextFactory = new PooledDbContextFactory<RepairDatabaseContext>(optionsBuilder.Options);
+
+        using RepairDatabaseContext context = CreateContext();
+
+        context.Database.Migrate();
+    }
+
+    public void Dispose()
+    {
+        if (disposed)
         {
-            connection = new SqliteConnection("Data Source=:memory:");
-            connection.Open();
-
-            var optionsBuilder = new DbContextOptionsBuilder<RepairDatabaseContext>().UseSqlite(connection);
-
-            contextFactory = new PooledDbContextFactory<RepairDatabaseContext>(optionsBuilder.Options);
-
-            using RepairDatabaseContext context = CreateContext();
-
-            context.Database.Migrate();
+            return;
         }
 
-        protected RepairDatabaseContext CreateContext()
+        if (contextFactory is IDisposable disposableFactory)
         {
-            return contextFactory.CreateDbContext();
+            disposableFactory.Dispose();
         }
 
-        public void Dispose()
-        {
-            if (disposed)
-            {
-                return;
-            }
+        connection.Dispose();
 
-            if (contextFactory is IDisposable disposableFactory)
-                disposableFactory.Dispose();
+        disposed = true;
+        GC.SuppressFinalize(this);
+    }
 
-            connection.Dispose();
-
-            disposed = true;
-            GC.SuppressFinalize(this);
-        }
+    protected RepairDatabaseContext CreateContext()
+    {
+        return contextFactory.CreateDbContext();
     }
 }

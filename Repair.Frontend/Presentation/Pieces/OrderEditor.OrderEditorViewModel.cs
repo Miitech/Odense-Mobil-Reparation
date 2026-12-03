@@ -4,13 +4,14 @@ internal sealed partial class OrderEditor
 {
     internal sealed partial class OrderEditorViewModel(OrderEditorArguments arguments) : ObservableObject
     {
-        internal OrderEditorArguments Arguments { get; } = arguments;
+        [ObservableProperty] private string borrowedDevice = arguments.Order?.BorrowedDevice ?? string.Empty;
+        [ObservableProperty] private string handInWhat = arguments.Order?.HandInWhat ?? string.Empty;
+        [ObservableProperty] private bool isOrderComplete = arguments.Order?.IsOrderComplete ?? false;
+        [ObservableProperty] private bool isReadOnly = true;
+        [ObservableProperty] private string repairWhat = arguments.Order?.RepairWhat ?? string.Empty;
 
-        public event EventHandler? IsReadOnlyChanged;
-        public event EventHandler? HandInWhatChanged;
-        public event EventHandler? RepairWhatChanged;
-        public event EventHandler? IsOrderCompleteChanged;
-        public event EventHandler? BorrowedDeviceChanged;
+        [ObservableProperty] private string selectedCustomerText = "Current Selected Customer: Missing Selection";
+        internal OrderEditorArguments Arguments { get; } = arguments;
 
         internal DateTimePicker HandInWhenPicker { get; set; } = null!;
         internal DateTimePicker ReturnedWhenPicker { get; set; } = null!;
@@ -21,16 +22,15 @@ internal sealed partial class OrderEditor
         internal CustomersGrid CustomersGrid { get; set; } = null!;
         internal TextBlock SelectedCustomerTextBlock { get; set; } = null!;
 
-        [ObservableProperty] private string selectedCustomerText = "Current Selected Customer: Missing Selection";
-        [ObservableProperty] private string handInWhat = arguments.Order?.HandInWhat ?? string.Empty;
-        [ObservableProperty] private string repairWhat = arguments.Order?.RepairWhat ?? string.Empty;
-        [ObservableProperty] private string borrowedDevice = arguments.Order?.BorrowedDevice ?? string.Empty;
-        [ObservableProperty] private bool isOrderComplete = arguments.Order?.IsOrderComplete ?? false;
-        [ObservableProperty] private bool isReadOnly = true;
-
         public DateTime HandInWhen => HandInWhenPicker.ViewModel.SelectedDateTime ?? DateTime.Now;
         public DateTime? ReturnedWhen => ReturnedWhenPicker.ViewModel.SelectedDateTime;
         public int CustomerId => CustomersGrid.ViewModel.SelectedCustomerId;
+
+        public event EventHandler? IsReadOnlyChanged;
+        public event EventHandler? HandInWhatChanged;
+        public event EventHandler? RepairWhatChanged;
+        public event EventHandler? IsOrderCompleteChanged;
+        public event EventHandler? BorrowedDeviceChanged;
 
         partial void OnIsReadOnlyChanged(bool value)
         {

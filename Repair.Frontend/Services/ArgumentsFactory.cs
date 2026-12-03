@@ -1,13 +1,10 @@
-using Repair.Frontend.Settings;
-using Repair.Models.Dto.Get;
 using Repair.Abstractions.Api;
-using Repair.Models.Api;
-using Repair.Models.Services.Caching;
-using Microsoft.UI.Dispatching;
 using Repair.Frontend.Abstraction;
 using Repair.Frontend.Presentation.Pages;
 using Repair.Frontend.Presentation.Pieces;
-using Repair.Models.Entity.Searchable;
+using Repair.Frontend.Settings;
+using Repair.Models.Dto.Get;
+using Repair.Models.Services.Caching;
 
 namespace Repair.Frontend.Services;
 
@@ -28,7 +25,8 @@ internal class ArgumentsFactory(
 
     internal OrdersGrid.OrdersGridArguments CreateOrderGridArguments(string viewIdentifier, int customerId = 0)
     {
-        return new OrdersGrid.OrdersGridArguments(orderCache, uiDispatcher, loggerFactory, viewIdentifier, customerId, searchSettings.DebounceDelayMilliseconds);
+        return new OrdersGrid.OrdersGridArguments(orderCache, uiDispatcher, loggerFactory, viewIdentifier, customerId,
+            searchSettings.DebounceDelayMilliseconds);
     }
 
     internal CustomersPage.CustomersPageArguments CreateCustomersPageArguments()
@@ -43,8 +41,7 @@ internal class ArgumentsFactory(
 
     internal CustomerCreationPage.CustomerCreationPageArguments CreateCustomerCreationPageArguments()
     {
-        return new CustomerCreationPage.CustomerCreationPageArguments(customerCache, navigationService,
-            loggerFactory);
+        return new CustomerCreationPage.CustomerCreationPageArguments(customerCache, navigationService, loggerFactory);
     }
 
     internal CustomerEditor.CustomerEditorArguments CreateCustomerEditorArguments(bool isSearchMode = false)
@@ -67,13 +64,15 @@ internal class ArgumentsFactory(
     internal DateTimePicker.DateTimePickerArguments CreateDateTimePickerArguments(
         string header, DateTime? initialValue = null, int minuteIncrement = 5, bool allowClear = false)
     {
-        return new DateTimePicker.DateTimePickerArguments(header, loggerFactory, initialValue, minuteIncrement, allowClear);
+        return new DateTimePicker.DateTimePickerArguments(header, loggerFactory, initialValue, minuteIncrement,
+            allowClear);
     }
 
-    internal CustomersGrid.CustomersGridArguments CreateCustomersGridArguments(string viewIdentifier, int selectedCustomerId = 0)
+    internal CustomersGrid.CustomersGridArguments CreateCustomersGridArguments(
+        string viewIdentifier, int selectedCustomerId = 0)
     {
-        return new CustomersGrid.CustomersGridArguments(customerCache, uiDispatcher, loggerFactory,
-            viewIdentifier, selectedCustomerId, searchSettings.DebounceDelayMilliseconds);
+        return new CustomersGrid.CustomersGridArguments(customerCache, uiDispatcher, loggerFactory, viewIdentifier,
+            selectedCustomerId, searchSettings.DebounceDelayMilliseconds);
     }
 
     internal OrderEditor.OrderEditorArguments CreateOrderEditorArguments(
@@ -88,4 +87,3 @@ internal class ArgumentsFactory(
             navigationService, reportApi);
     }
 }
-    

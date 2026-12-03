@@ -5,7 +5,18 @@ namespace Repair.Models.Entity.Model;
 
 public class Customer : ICustomer
 {
-    private int id;
+    private readonly int id;
+
+    [JsonConstructor]
+    private Customer(int id, List<Order> orders)
+    {
+        this.id = id;
+        Orders = orders.Cast<IOrder>().ToList();
+    }
+
+    public Customer()
+    {
+    }
 
     /// <inheritdoc />
     public int Id
@@ -35,15 +46,4 @@ public class Customer : ICustomer
 
     /// <inheritdoc />
     public ICollection<IOrder> Orders { get; set; } = new List<IOrder>();
-
-    [JsonConstructor]
-    private Customer(int id, List<Order> orders)
-    {
-        this.id = id;
-        Orders = orders.Cast<IOrder>().ToList();
-    }
-
-    public Customer()
-    {
-    }
 }

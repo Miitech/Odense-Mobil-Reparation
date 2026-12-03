@@ -3,178 +3,177 @@ using Repair.Frontend.Extensions;
 using Repair.Frontend.Presentation.Core;
 using Repair.Frontend.Presentation.Factory;
 
-namespace Repair.Frontend.Presentation
+namespace Repair.Frontend.Presentation;
+
+internal sealed partial class PageSelector
 {
-    internal sealed partial class PageSelector
+    public static Color MenuBackgroundColour = Color.FromArgb(255, 32, 32, 32);
+
+    private sealed class PageSelectorUi(
+        PageSelectorLogic logic,
+        PageSelectorViewModel viewModel,
+        IEnumerable<IPageRegion> regionDefinitions,
+        INavigationService navigationService) : BaseUi<PageSelectorLogic, PageSelectorViewModel>(logic, viewModel)
     {
-        public static Color MenuBackgroundColour = Color.FromArgb(255, 32, 32, 32);
+        private const double PANE_COLUMN_WEIGHT = 12d;
 
-        private sealed class PageSelectorUi(
-            PageSelectorLogic logic,
-            PageSelectorViewModel viewModel,
-            IEnumerable<IPageRegion> regionDefinitions,
-            INavigationService navigationService) : BaseUi<PageSelectorLogic, PageSelectorViewModel>(logic, viewModel)
+        protected override void ConfigureGrid(Grid grid)
         {
-            private const double PANE_COLUMN_WEIGHT = 12d;
+            CreateFrames();
 
-            protected override void ConfigureGrid(Grid grid)
+            grid.HorizontalAlignment = HorizontalAlignment.Stretch;
+            grid.VerticalAlignment = VerticalAlignment.Stretch;
+            grid.Margin = new Thickness(0);
+            grid.Padding = new Thickness(0);
+
+            const double contentColumnWeight = 100 - PANE_COLUMN_WEIGHT;
+
+            grid.ColumnDefinitions.Add(new ColumnDefinition
             {
-                CreateFrames();
+                Width = new GridLength(PANE_COLUMN_WEIGHT, GridUnitType.Star),
+                MinWidth = 180,
+            });
 
-                grid.HorizontalAlignment = HorizontalAlignment.Stretch;
-                grid.VerticalAlignment = VerticalAlignment.Stretch;
-                grid.Margin = new Thickness(0);
-                grid.Padding = new Thickness(0);
-
-                const double contentColumnWeight = 100 - PANE_COLUMN_WEIGHT;
-
-                grid.ColumnDefinitions.Add(new ColumnDefinition
-                {
-                    Width = new GridLength(PANE_COLUMN_WEIGHT, GridUnitType.Star),
-                    MinWidth = 180,
-                });
-
-                grid.ColumnDefinitions.Add(new ColumnDefinition
-                {
-                    Width = new GridLength(contentColumnWeight, GridUnitType.Star),
-                });
-            }
-
-            protected override void AddControlsToGrid(Grid grid)
+            grid.ColumnDefinitions.Add(new ColumnDefinition
             {
-                grid.Children.Add(ViewModel.PaneFrame.SetColumn(0));
-                grid.Children.Add(ViewModel.ContentFrame.SetColumn(1));
-            }
+                Width = new GridLength(contentColumnWeight, GridUnitType.Star),
+            });
+        }
 
-            private void CreateFrames()
+        protected override void AddControlsToGrid(Grid grid)
+        {
+            grid.Children.Add(ViewModel.PaneFrame.SetColumn(0));
+            grid.Children.Add(ViewModel.ContentFrame.SetColumn(1));
+        }
+
+        private void CreateFrames()
+        {
+            ViewModel.Regions = regionDefinitions.ToList();
+            ViewModel.MenuList = CreateMenuList(ViewModel.Regions);
+
+            ViewModel.ContentFrame = new Frame();
+            navigationService.RegisterContentFrame(ViewModel.ContentFrame);
+
+            ViewModel.PaneFrame = new Frame
             {
-                ViewModel.Regions = regionDefinitions.ToList();
-                ViewModel.MenuList = CreateMenuList(ViewModel.Regions);
+                Content = CreateNavigationPaneContentGrid(),
+            };
+        }
 
-                ViewModel.ContentFrame = new Frame();
-                navigationService.RegisterContentFrame(ViewModel.ContentFrame);
+        private Grid CreateNavigationPaneContentGrid()
+        {
+            Grid paneRoot = GridFactory.CreateDefaultGrid().DefineRows(GridLength.Auto,
+                new GridLength(1, GridUnitType.Star));
 
-                ViewModel.PaneFrame = new Frame
-                {
-                    Content = CreateNavigationPaneContentGrid(),
-                };
-            }
+            paneRoot.Background = new SolidColorBrush(MenuBackgroundColour);
+            paneRoot.HorizontalAlignment = HorizontalAlignment.Stretch;
+            paneRoot.VerticalAlignment = VerticalAlignment.Stretch;
+            paneRoot.Margin = new Thickness(0);
+            paneRoot.Padding = new Thickness(0);
 
-            private Grid CreateNavigationPaneContentGrid()
+            paneRoot.Children.Add(CreateBackButton().SetRow(0));
+            paneRoot.Children.Add(ViewModel.MenuList.SetRow(1));
+
+            return paneRoot;
+        }
+
+        private Button CreateBackButton()
+        {
+            var button = new Button
             {
-                Grid paneRoot = GridFactory.CreateDefaultGrid().DefineRows(GridLength.Auto,
-                    new GridLength(1, GridUnitType.Star));
+                Content = new SymbolIcon(Symbol.Back),
+                Background = new SolidColorBrush(Colors.Transparent),
+                Foreground = new SolidColorBrush(Colors.White),
+                BorderThickness = new Thickness(0),
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+                Margin = new Thickness(5),
+                Padding = new Thickness(10, 5, 10, 5),
+            };
 
-                paneRoot.Background = new SolidColorBrush(MenuBackgroundColour);
-                paneRoot.HorizontalAlignment = HorizontalAlignment.Stretch;
-                paneRoot.VerticalAlignment = VerticalAlignment.Stretch;
-                paneRoot.Margin = new Thickness(0);
-                paneRoot.Padding = new Thickness(0);
+            button.Click += Logic.BackButtonClicked;
 
-                paneRoot.Children.Add(CreateBackButton().SetRow(0));
-                paneRoot.Children.Add(ViewModel.MenuList.SetRow(1));
+            return button;
+        }
 
-                return paneRoot;
-            }
-
-            private Button CreateBackButton()
+        private ListView CreateMenuList(IEnumerable<IPageRegion> regions)
+        {
+            var menuList = new ListView
             {
-                var button = new Button
-                {
-                    Content = new SymbolIcon(Symbol.Back),
-                    Background = new SolidColorBrush(Colors.Transparent),
-                    Foreground = new SolidColorBrush(Colors.White),
-                    BorderThickness = new Thickness(0),
-                    HorizontalAlignment = HorizontalAlignment.Stretch,
-                    HorizontalContentAlignment = HorizontalAlignment.Left,
-                    Margin = new Thickness(5),
-                    Padding = new Thickness(10, 5, 10, 5),
-                };
+                Background = new SolidColorBrush(Colors.Transparent),
+                SelectionMode = ListViewSelectionMode.None,
+                ItemsSource = regions,
+                ItemContainerStyle = CreateMenuItemStyle(),
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(5),
+                IsItemClickEnabled = true,
+            };
 
-                button.Click += Logic.BackButtonClicked;
+            menuList.ItemTemplate<IPageRegion>(_ => CreateMenuItemTemplate());
 
-                return button;
-            }
+            menuList.ItemClick += Logic.MenuListItemClicked;
 
-            private ListView CreateMenuList(IEnumerable<IPageRegion> regions)
+            return menuList;
+        }
+
+        private Grid CreateMenuItemTemplate()
+        {
+            Grid templateGrid = GridFactory.CreateDefaultGrid();
+            templateGrid.HorizontalAlignment = HorizontalAlignment.Stretch;
+            templateGrid.Margin = new Thickness(0);
+
+            templateGrid.ColumnDefinitions.Add(new ColumnDefinition
             {
-                var menuList = new ListView
-                {
-                    Background = new SolidColorBrush(Colors.Transparent),
-                    SelectionMode = ListViewSelectionMode.None,
-                    ItemsSource = regions,
-                    ItemContainerStyle = CreateMenuItemStyle(),
-                    HorizontalAlignment = HorizontalAlignment.Stretch,
-                    VerticalAlignment = VerticalAlignment.Top,
-                    Margin = new Thickness(5),
-                    IsItemClickEnabled = true,
-                };
+                Width = GridLength.Auto,
+            });
 
-                menuList.ItemTemplate<IPageRegion>(_ => CreateMenuItemTemplate());
-
-                menuList.ItemClick += Logic.MenuListItemClicked;
-
-                return menuList;
-            }
-
-            private Grid CreateMenuItemTemplate()
+            templateGrid.ColumnDefinitions.Add(new ColumnDefinition
             {
-                Grid templateGrid = GridFactory.CreateDefaultGrid();
-                templateGrid.HorizontalAlignment = HorizontalAlignment.Stretch;
-                templateGrid.Margin = new Thickness(0);
+                Width = new GridLength(1, GridUnitType.Star),
+            });
 
-                templateGrid.ColumnDefinitions.Add(new ColumnDefinition
-                {
-                    Width = GridLength.Auto,
-                });
-
-                templateGrid.ColumnDefinitions.Add(new ColumnDefinition
-                {
-                    Width = new GridLength(1, GridUnitType.Star),
-                });
-
-                var iconPresenter = new ContentPresenter
-                {
-                    VerticalAlignment = VerticalAlignment.Center,
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                };
-
-                iconPresenter.SetBinding(ContentPresenter.ContentProperty, new Binding
-                {
-                    Path = new PropertyPath(nameof(IPageRegion.Icon)),
-                });
-
-                var text = new TextBlock
-                {
-                    Foreground = new SolidColorBrush(Colors.White),
-                    VerticalAlignment = VerticalAlignment.Center,
-                    HorizontalAlignment = HorizontalAlignment.Stretch,
-                    Margin = new Thickness(5, 0, 0, 0),
-                    TextWrapping = TextWrapping.NoWrap,
-                    TextTrimming = TextTrimming.CharacterEllipsis,
-                };
-
-                text.SetBinding(TextBlock.TextProperty, new Binding
-                {
-                    Path = new PropertyPath(nameof(IPageRegion.DisplayName)),
-                });
-
-                templateGrid.Children.Add(iconPresenter.SetColumn(0));
-                templateGrid.Children.Add(text.SetColumn(1));
-
-                return templateGrid;
-            }
-
-            private Style CreateMenuItemStyle()
+            var iconPresenter = new ContentPresenter
             {
-                var style = new Style(typeof(ListViewItem));
-                style.Setters.Add(new Setter(BackgroundProperty, new SolidColorBrush(Colors.Transparent)));
-                style.Setters.Add(new Setter(BorderThicknessProperty, new Thickness(0)));
-                style.Setters.Add(new Setter(PaddingProperty, new Thickness(4, 2, 4, 2)));
-                style.Setters.Add(new Setter(ForegroundProperty, new SolidColorBrush(Colors.White)));
-                style.Setters.Add(new Setter(HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch));
-                return style;
-            }
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Center,
+            };
+
+            iconPresenter.SetBinding(ContentPresenter.ContentProperty, new Binding
+            {
+                Path = new PropertyPath(nameof(IPageRegion.Icon)),
+            });
+
+            var text = new TextBlock
+            {
+                Foreground = new SolidColorBrush(Colors.White),
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                Margin = new Thickness(5, 0, 0, 0),
+                TextWrapping = TextWrapping.NoWrap,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            };
+
+            text.SetBinding(TextBlock.TextProperty, new Binding
+            {
+                Path = new PropertyPath(nameof(IPageRegion.DisplayName)),
+            });
+
+            templateGrid.Children.Add(iconPresenter.SetColumn(0));
+            templateGrid.Children.Add(text.SetColumn(1));
+
+            return templateGrid;
+        }
+
+        private Style CreateMenuItemStyle()
+        {
+            var style = new Style(typeof(ListViewItem));
+            style.Setters.Add(new Setter(BackgroundProperty, new SolidColorBrush(Colors.Transparent)));
+            style.Setters.Add(new Setter(BorderThicknessProperty, new Thickness(0)));
+            style.Setters.Add(new Setter(PaddingProperty, new Thickness(4, 2, 4, 2)));
+            style.Setters.Add(new Setter(ForegroundProperty, new SolidColorBrush(Colors.White)));
+            style.Setters.Add(new Setter(HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch));
+            return style;
         }
     }
 }

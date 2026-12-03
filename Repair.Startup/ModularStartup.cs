@@ -6,9 +6,9 @@ namespace Repair.Startup;
 
 public abstract class ModularStartup<TApplicationBuilder>
 {
-    private readonly ICollection<IServiceStartupModule> serviceModules;
     private readonly ICollection<IApplicationStartupModule<TApplicationBuilder>> applicationModules;
     private readonly Queue<Action<ILogger>> delayedLogActions = new();
+    private readonly ICollection<IServiceStartupModule> serviceModules;
 
     protected ModularStartup()
     {
@@ -56,13 +56,13 @@ public abstract class ModularStartup<TApplicationBuilder>
     }
 
     /// <summary>
-    ///
     /// </summary>
     /// <typeparam name="TModule"></typeparam>
     /// <param name="module"></param>
     /// <exception cref="ArgumentException">
-    /// If the provided module does not implement either <see cref="IServiceStartupModule"/> or <see cref="IApplicationStartupModule{TApplicationBuilder}"/>.
-    /// Or if the module has already been registered - Fail Fast approach.
+    ///     If the provided module does not implement either <see cref="IServiceStartupModule" /> or
+    ///     <see cref="IApplicationStartupModule{TApplicationBuilder}" />.
+    ///     Or if the module has already been registered - Fail Fast approach.
     /// </exception>
     protected void AddModule<TModule>(TModule module) where TModule : class
     {
@@ -96,7 +96,7 @@ public abstract class ModularStartup<TApplicationBuilder>
 
     public void SetupServices(IServiceCollection? services = null)
     {
-        QueueStartupLog(logger => logger.LogDebug($"Setting up services..."));
+        QueueStartupLog(logger => logger.LogDebug("Setting up services..."));
 
         Services = services ?? new ServiceCollection();
 
@@ -114,7 +114,7 @@ public abstract class ModularStartup<TApplicationBuilder>
     public TApplicationBuilder SetupApplication(TApplicationBuilder app)
     {
         ArgumentNullException.ThrowIfNull(app);
-        QueueStartupLog(logger => logger.LogDebug($"Setting up application..."));
+        QueueStartupLog(logger => logger.LogDebug("Setting up application..."));
 
         ConfigureApplication(app);
 

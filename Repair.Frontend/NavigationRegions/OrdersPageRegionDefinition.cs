@@ -41,7 +41,8 @@ public class OrdersPageRegionDefinition(ILogger<OrdersPageRegionDefinition> logg
         finally
         {
             sw?.Stop();
-            logger.LogDebug("Constructed {PageName} in {Elapsed} ms.", nameof(OrdersPage), sw?.Elapsed.TotalMilliseconds);
+            logger.LogDebug("Constructed {PageName} in {Elapsed} ms.", nameof(OrdersPage),
+                sw?.Elapsed.TotalMilliseconds);
         }
     }
 
@@ -51,7 +52,7 @@ public class OrdersPageRegionDefinition(ILogger<OrdersPageRegionDefinition> logg
         {
             Height = 24,
         };
-        grid.DefineColumns(GridUnitType.Auto, [1, 1,]);
+        grid.DefineColumns(GridUnitType.Auto, 1, 1);
 
         grid.Children.Add(new SymbolIcon(Symbol.Repair)
         {

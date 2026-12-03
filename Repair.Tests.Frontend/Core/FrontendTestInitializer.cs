@@ -1,4 +1,4 @@
-using TUnit.Core;
+using Repair.Frontend;
 
 namespace Repair.Tests.Frontend.Core;
 
@@ -14,7 +14,7 @@ public static class FrontendTestInitializer
                 return;
             }
 
-            _ = new Repair.Frontend.App();
+            _ = new App();
         }
         catch (Exception exception)
         {

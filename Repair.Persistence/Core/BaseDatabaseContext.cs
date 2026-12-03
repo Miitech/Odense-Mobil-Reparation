@@ -26,10 +26,9 @@ public abstract class BaseDatabaseContext<TContext> : DbContext where TContext :
 
     private void UpdateEntityMetadata()
     {
-        var entries = ChangeTracker.Entries<IEntity>()
-            .Where(e => e.State is EntityState.Added or EntityState.Modified);
-        var now = DateTime.UtcNow;
-        var generateVersion = Database.IsSqlite();
+        var entries = ChangeTracker.Entries<IEntity>().Where(e => e.State is EntityState.Added or EntityState.Modified);
+        DateTime now = DateTime.UtcNow;
+        bool generateVersion = Database.IsSqlite();
 
         foreach (var entry in entries)
         {
@@ -58,6 +57,8 @@ public abstract class BaseDatabaseContext<TContext> : DbContext where TContext :
         version.CurrentValue = Guid.NewGuid().ToByteArray();
 
         if (entry.State == EntityState.Modified)
+        {
             version.IsModified = true;
+        }
     }
 }

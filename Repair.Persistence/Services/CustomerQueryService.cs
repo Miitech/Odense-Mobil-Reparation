@@ -46,8 +46,7 @@ public class CustomerQueryService : BaseEntityQueryService<RepairDatabaseContext
     }
 
     protected override IEnumerable<Customer> ApplyComplexNonDatabaseQueryArguments(
-        IEnumerable<Customer> entities,
-        IComplexSearchable<SearchableCustomer> complex)
+        IEnumerable<Customer> entities, IComplexSearchable<SearchableCustomer> complex)
     {
         return entities;
     }
@@ -57,18 +56,22 @@ public class CustomerQueryService : BaseEntityQueryService<RepairDatabaseContext
         return context.Customers.AsQueryable();
     }
 
-    protected override IQueryable<Customer> AddQueryArguments(
-        SearchableCustomer searchable,
-        IQueryable<Customer> query)
+    protected override IQueryable<Customer> AddQueryArguments(SearchableCustomer searchable, IQueryable<Customer> query)
     {
         if (!string.IsNullOrWhiteSpace(searchable.Name))
+        {
             query = query.Where(x => x.Name.ToLower() == searchable.Name.ToLower());
+        }
 
         if (!string.IsNullOrWhiteSpace(searchable.Phone))
+        {
             query = query.Where(x => x.Phone.ToLower() == searchable.Phone.ToLower());
+        }
 
         if (!string.IsNullOrWhiteSpace(searchable.Email))
+        {
             query = query.Where(x => x.Email.ToLower() == searchable.Email.ToLower());
+        }
 
         return query;
     }

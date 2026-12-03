@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Repair.Abstractions.Api;
-using Repair.Models.Api;
 using Repair.Frontend.Abstraction;
 using Repair.Frontend.Presentation.Pages;
 using Repair.Models.Entity.Model;
@@ -41,9 +40,9 @@ internal sealed class OrderDetailsPageHarness
     internal static OrderDetailsPageHarness Create(Order order)
     {
         Mock<IOrderCache> orderCacheMock = new();
-        Mock<INavigationService> navigationServiceMock = MockFactory.CreateNavigationService();
+        var navigationServiceMock = MockFactory.CreateNavigationService();
         Mock<IReportApi> reportServiceMock = new();
-        Mock<IUiDispatcher> uiDispatcherMock = MockFactory.CreateUiDispatcher();
+        var uiDispatcherMock = MockFactory.CreateUiDispatcher();
 
         OrderDetailsPage.OrderDetailsPageArguments arguments = new(order.Id, orderCacheMock.Object,
             uiDispatcherMock.Object, NullLoggerFactory.Instance, navigationServiceMock.Object,

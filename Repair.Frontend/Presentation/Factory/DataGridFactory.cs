@@ -1,5 +1,5 @@
 using CommunityToolkit.WinUI.UI.Controls;
-using Repair.Frontend.Extensions;
+using Microsoft.UI.Dispatching;
 using Repair.Models.Extensions;
 
 namespace Repair.Frontend.Presentation.Factory;
@@ -78,7 +78,7 @@ internal static class DataGridFactory
             return;
         }
 
-        grid.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        grid.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
         {
             if (grid.IsLoaded && ReferenceEquals(grid.SelectedItem, selectedItem))
             {

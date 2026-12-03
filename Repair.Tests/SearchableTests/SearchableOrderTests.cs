@@ -1,8 +1,5 @@
-using System;
-using System.Collections.Generic;
 using FluentAssertions;
 using Repair.Models.Entity.Searchable;
-using Repair.Models.Entity.ComplexSearchable;
 
 namespace Repair.Tests.SearchableTests;
 
@@ -20,7 +17,7 @@ public class SearchableOrderTests
 
         // Assert
         result.Should().BeTrue();
-        first.Equals((object)second).Should().BeTrue();
+        first.Equals((object) second).Should().BeTrue();
         first.GetHashCode().Should().Be(second.GetHashCode());
     }
 
@@ -31,7 +28,7 @@ public class SearchableOrderTests
         SearchableOrder first = new();
 
         // Act
-        bool result = first.Equals((SearchableOrder?)null);
+        bool result = first.Equals(null);
 
         // Assert
         result.Should().BeFalse();
@@ -43,7 +40,7 @@ public class SearchableOrderTests
         // Arrange
         SearchableOrder first = new();
         SearchableOrder second = new();
-        Dictionary<SearchableOrder, int[]> results = new() { [first] = [1, 2], };
+        Dictionary<SearchableOrder, int[]> results = new() {[first] = [1, 2,],};
 
         // Act
         bool found = results.TryGetValue(second, out int[]? ids);

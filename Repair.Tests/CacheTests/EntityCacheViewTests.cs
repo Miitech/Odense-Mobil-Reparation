@@ -1,24 +1,26 @@
-using Microsoft.Extensions.Logging.Abstractions;
-using System;
-using System.Linq;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 using FluentAssertions;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Repair.Models.Api;
-using Repair.Models.Dto.Get;
 using Repair.Models.Dto.Add;
+using Repair.Models.Dto.Get;
 using Repair.Models.Dto.Update;
-using Repair.Models.Entity.Searchable;
 using Repair.Models.Entity.ComplexSearchable;
-using Repair.Services.Caching;
+using Repair.Models.Entity.Searchable;
 using Repair.Services;
+using Repair.Services.Caching;
 using Repair.Tests.Shared.Factory;
 
 namespace Repair.Tests.CacheTests;
 
 public class EntityCacheViewTests
 {
+    private static Task Dispatch(Action action)
+    {
+        action();
+        return Task.CompletedTask;
+    }
+
     public class Refresh
     {
         [Test]
@@ -151,7 +153,7 @@ public class EntityCacheViewTests
             finally
             {
                 pending.SetException(new Exception("Simulated API refresh failure"));
-                Func<Task> complete = () => request;
+                var complete = () => request;
                 await complete.Should().ThrowExactlyAsync<Exception>();
             }
 
@@ -905,7 +907,7 @@ public class EntityCacheViewTests
             api.Setup(x => x.GetAll()).ReturnsAsync(Array.Empty<GetCustomerDto>());
             var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
                 NullLogger<CustomerCache>.Instance);
-            int dispatches = 0;
+            var dispatches = 0;
             using var first = cache.GetOrCreateView("CustomersPage-1", action =>
             {
                 dispatches++;
@@ -946,11 +948,5 @@ public class EntityCacheViewTests
             left.Items.Should().ContainSingle().Which.Should().BeSameAs(updated);
             right.Items.Should().ContainSingle().Which.Should().BeSameAs(updated);
         }
-    }
-
-    private static Task Dispatch(Action action)
-    {
-        action();
-        return Task.CompletedTask;
     }
 }

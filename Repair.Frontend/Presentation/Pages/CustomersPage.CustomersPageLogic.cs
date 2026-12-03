@@ -1,11 +1,8 @@
-using Repair.Frontend.Presentation.Factory;
-using Repair.Models.Dto.Get;
-using System.ComponentModel;
 using CommunityToolkit.WinUI.UI.Controls;
-using Repair.Abstractions.Entity.Model;
 using Repair.Frontend.Abstraction;
 using Repair.Frontend.Presentation.Core;
-using Repair.Frontend.Services;
+using Repair.Frontend.Presentation.Factory;
+using Repair.Models.Dto.Get;
 
 namespace Repair.Frontend.Presentation.Pages;
 
@@ -48,7 +45,6 @@ internal sealed partial class CustomersPage
 
             var detailPage = new CustomerDetailsPage(arguments);
             navigationService.NavigateTo(detailPage, "Customer Details Page");
-
         }
     }
 }

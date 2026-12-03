@@ -1,16 +1,10 @@
-using Repair.Models.Dto.Get;
 using Repair.Frontend.Presentation.Factory;
-using Repair.Frontend.Services;
+using Repair.Models.Dto.Get;
 
 namespace Repair.Frontend.Presentation.Pieces;
 
 internal sealed partial class OrderEditor : Border
 {
-    internal OrderEditorViewModel ViewModel => (OrderEditorViewModel) DataContext;
-
-    private OrderEditorLogic Logic { get; }
-    private OrderEditorUi Ui { get; }
-
     public OrderEditor(OrderEditorArguments arguments)
     {
         ArgumentNullException.ThrowIfNull(arguments);
@@ -26,5 +20,13 @@ internal sealed partial class OrderEditor : Border
         Logic.UpdateReadOnlyState();
     }
 
-    internal sealed record OrderEditorArguments(string CustomerViewIdentifier, GetOrderDto? Order = null, int SelectedCustomerId = 0);
+    internal OrderEditorViewModel ViewModel => (OrderEditorViewModel) DataContext;
+
+    private OrderEditorLogic Logic { get; }
+    private OrderEditorUi Ui { get; }
+
+    internal sealed record OrderEditorArguments(
+        string CustomerViewIdentifier,
+        GetOrderDto? Order = null,
+        int SelectedCustomerId = 0);
 }

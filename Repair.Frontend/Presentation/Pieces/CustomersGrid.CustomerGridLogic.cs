@@ -1,24 +1,23 @@
-using Repair.Frontend.Services;
-using Repair.Frontend.Presentation.Pages;
-using Repair.Models.Dto.Get;
-using Repair.Models.Services.Caching;
+using CommunityToolkit.WinUI.UI.Controls;
 using Repair.Frontend.Abstraction;
-using Repair.Frontend.Extensions;
 using Repair.Frontend.Presentation.Core;
 using Repair.Frontend.Presentation.Factory;
+using Repair.Frontend.Presentation.Pages;
+using Repair.Frontend.Services;
+using Repair.Models.Dto.Get;
 using Repair.Models.Entity.ComplexSearchable;
-using Repair.Models.Entity.Searchable;
+using Repair.Models.Services.Caching;
 
 namespace Repair.Frontend.Presentation.Pieces;
 
 internal sealed partial class CustomersGrid
 {
-    internal sealed partial class CustomersGridLogic : BaseLogic<CustomersGridViewModel>
+    internal sealed class CustomersGridLogic : BaseLogic<CustomersGridViewModel>
     {
         private readonly ICustomerCache customerCache;
         private readonly Debouncer debouncer;
-        private readonly IUiDispatcher uiDispatcher;
         private readonly ILogger<CustomersGridLogic> logger;
+        private readonly IUiDispatcher uiDispatcher;
         private bool ownsSelectionUpdate;
 
         public CustomersGridLogic(CustomersGridViewModel viewModel) : base(viewModel)
@@ -39,7 +38,7 @@ internal sealed partial class CustomersGrid
 
         private async void SearchTextChanged(object? sender, EventArgs e)
         {
-            await debouncer.Run(SearchCustomers, delayed: true);
+            await debouncer.Run(SearchCustomers, true);
         }
 
         public void Activate()
@@ -69,6 +68,7 @@ internal sealed partial class CustomersGrid
                 view.Synchronizing -= CacheSynchronizing;
                 view.Synchronized -= CacheSynchronized;
             }
+
             ViewModel.CacheView = null;
             if (ViewModel.Arguments.ViewIdentifier != $"{nameof(CustomersPage)}-1")
             {
@@ -99,9 +99,8 @@ internal sealed partial class CustomersGrid
 
         private async Task RestoreSortAndRefresh()
         {
-            var column = ViewModel.DataGrid.Columns.FirstOrDefault(x => x.SortDirection is not null);
-            await ApplySort(column?.Tag as string,
-                column?.SortDirection == CommunityToolkit.WinUI.UI.Controls.DataGridSortDirection.Ascending);
+            DataGridColumn? column = ViewModel.DataGrid.Columns.FirstOrDefault(x => x.SortDirection is not null);
+            await ApplySort(column?.Tag as string, column?.SortDirection == DataGridSortDirection.Ascending);
             await RefreshCustomers();
         }
 
@@ -125,7 +124,7 @@ internal sealed partial class CustomersGrid
             }
         }
 
-        public Task RefreshCustomers() => debouncer.Run(SearchCustomers, delayed: false);
+        public Task RefreshCustomers() => debouncer.Run(SearchCustomers, false);
 
         private async Task SearchCustomers(CancellationToken cancellationToken)
         {

@@ -1,10 +1,9 @@
-using Repair.Models.Dto.Get;
-using Repair.Frontend.Presentation.Factory;
-using System.Collections.ObjectModel;
-using Repair.Abstractions.Services.Caching;
-using Repair.Models.Entity.Searchable;
-using Repair.Models.Entity.ComplexSearchable;
 using CommunityToolkit.WinUI.UI.Controls;
+using Repair.Abstractions.Services.Caching;
+using Repair.Frontend.Presentation.Factory;
+using Repair.Models.Dto.Get;
+using Repair.Models.Entity.ComplexSearchable;
+using Repair.Models.Entity.Searchable;
 
 namespace Repair.Frontend.Presentation.Pieces;
 
@@ -12,25 +11,34 @@ internal sealed partial class CustomersGrid
 {
     internal sealed partial class CustomersGridViewModel(CustomersGridArguments arguments) : ObservableObject
     {
-        public CustomersGridArguments Arguments { get; } = arguments;
+        [ObservableProperty] private GetCustomerDto? selectedCustomer;
 
-        public event EventHandler? SearchChanged;
-        public event EventHandler? SearchTextChanged;
-        public event EventHandler? CustomerSelectionChanged;
+        [ObservableProperty] private int selectedCustomerId = arguments.SelectedCustomerId;
+
+        [ObservableProperty] [NotifyPropertyChangedFor(nameof(SearchModeText))]
+        private bool useFuzzySearch = true;
+
+        public CustomersGridArguments Arguments { get; } = arguments;
 
         internal DataGrid DataGrid { get; set; } = null!;
         internal CustomerEditor CustomerEditor { get; set; } = null!;
         internal CheckBox FuzzySearchToggle { get; set; } = null!;
 
-        internal IEntityCacheView<SearchableCustomer, ComplexSearchableCustomer, GetCustomerDto>? CacheView { get; set; }
+        internal IEntityCacheView<SearchableCustomer, ComplexSearchableCustomer, GetCustomerDto>? CacheView
+        {
+            get;
+            set;
+        }
 
-        public IEnumerable<GetCustomerDto> Customers => CacheView?.Items ?? (IEnumerable<GetCustomerDto>)Array.Empty<GetCustomerDto>();
+        public IEnumerable<GetCustomerDto> Customers =>
+            CacheView?.Items ?? (IEnumerable<GetCustomerDto>) Array.Empty<GetCustomerDto>();
 
-        [ObservableProperty] private int selectedCustomerId = arguments.SelectedCustomerId;
-        [ObservableProperty] private GetCustomerDto? selectedCustomer;
+        public string SearchModeText =>
+            UseFuzzySearch ? "Fuzzy search" : "Exact search";
 
-        [ObservableProperty] [NotifyPropertyChangedFor(nameof(SearchModeText))]
-        private bool useFuzzySearch = true;
+        public event EventHandler? SearchChanged;
+        public event EventHandler? SearchTextChanged;
+        public event EventHandler? CustomerSelectionChanged;
 
         public void ConnectCustomerEditor(CustomerEditor editor)
         {
@@ -45,9 +53,6 @@ internal sealed partial class CustomersGrid
         {
             SearchTextChanged?.Invoke(this, EventArgs.Empty);
         }
-
-        public string SearchModeText =>
-            UseFuzzySearch ? "Fuzzy search" : "Exact search";
 
         partial void OnUseFuzzySearchChanged(bool value) => FireSearchChanged();
 

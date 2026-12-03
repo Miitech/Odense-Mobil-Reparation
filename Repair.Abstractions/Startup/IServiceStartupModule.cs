@@ -4,6 +4,6 @@ namespace Repair.Abstractions.Startup;
 
 public interface IServiceStartupModule
 {
-    void ConfigureServices(IServiceCollection services);
     string Name { get; }
+    void ConfigureServices(IServiceCollection services);
 }

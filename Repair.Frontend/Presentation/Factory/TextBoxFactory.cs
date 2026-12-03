@@ -81,8 +81,8 @@ internal static class TextBoxFactory
     {
         Grid inputGrid = GridFactory.CreateDefaultGrid();
 
-        inputGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        inputGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        inputGrid.ColumnDefinitions.Add(new ColumnDefinition {Width = new GridLength(1, GridUnitType.Star),});
+        inputGrid.ColumnDefinitions.Add(new ColumnDefinition {Width = GridLength.Auto,});
 
         inputGrid.Children.Add(CreatePlaceholderTextBlock(textBox));
         inputGrid.Children.Add(CreateContentElement());
@@ -106,7 +106,9 @@ internal static class TextBoxFactory
     private static void ClearText(TextBox textBox)
     {
         if (!textBox.IsEnabled || textBox.IsReadOnly)
+        {
             return;
+        }
 
         textBox.Text = string.Empty;
         textBox.Focus(FocusState.Programmatic);

@@ -1,13 +1,12 @@
 using System.Reflection;
 using System.Text.Json;
-using Microsoft.Extensions.Configuration;
 using Repair.Models.Settings;
 using Repair.Persistence.Services;
 
 namespace Repair.Api.Services;
 
 /// <summary>
-/// Handles application configuration loading and file creation.
+///     Handles application configuration loading and file creation.
 /// </summary>
 public class ConfigurationService(Assembly resourceAssembly) : DatabaseConfigurationService
 {
@@ -16,7 +15,7 @@ public class ConfigurationService(Assembly resourceAssembly) : DatabaseConfigura
     private const string README_FILE = "README.md";
 
     /// <summary>
-    /// Builds and returns the application configuration from the local app data folder.
+    ///     Builds and returns the application configuration from the local app data folder.
     /// </summary>
     public IConfiguration BuildConfiguration()
     {
@@ -60,7 +59,7 @@ public class ConfigurationService(Assembly resourceAssembly) : DatabaseConfigura
     }
 
     /// <summary>
-    /// Ensures the appsettings file exists and contains required sections.
+    ///     Ensures the appsettings file exists and contains required sections.
     /// </summary>
     private void EnsureAppSettingsFileExists()
     {
@@ -87,15 +86,14 @@ public class ConfigurationService(Assembly resourceAssembly) : DatabaseConfigura
     {
         string json = File.ReadAllText(fullAppFilePath);
 
-        Dictionary<string, JsonElement>? appSettings =
-            JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json);
+        var appSettings = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json);
 
         if (appSettings?.ContainsKey(REPORT_DATA_SECTION) == true)
         {
             return;
         }
 
-        Dictionary<string, object> updatedSettings = appSettings?.ToDictionary(x => x.Key, x => (object) x.Value) ?? [];
+        var updatedSettings = appSettings?.ToDictionary(x => x.Key, x => (object) x.Value) ?? [];
 
         updatedSettings[REPORT_DATA_SECTION] = new ReportDataSettings();
 
@@ -103,7 +101,7 @@ public class ConfigurationService(Assembly resourceAssembly) : DatabaseConfigura
     }
 
     /// <summary>
-    /// Creates a JSON file with the supplied template content.
+    ///     Creates a JSON file with the supplied template content.
     /// </summary>
     private void CreateFile(string path, object template)
     {

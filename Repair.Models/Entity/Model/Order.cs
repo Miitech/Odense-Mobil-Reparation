@@ -5,7 +5,18 @@ namespace Repair.Models.Entity.Model;
 
 public class Order : IOrder
 {
-    private int id;
+    private readonly int id;
+
+    [JsonConstructor]
+    private Order(int id, Customer customer)
+    {
+        this.id = id;
+        Customer = customer;
+    }
+
+    public Order()
+    {
+    }
 
     /// <inheritdoc />
     public int Id
@@ -47,15 +58,4 @@ public class Order : IOrder
 
     /// <inheritdoc />
     public ICustomer Customer { get; set; } = null!;
-
-    [JsonConstructor]
-    private Order(int id, Customer customer)
-    {
-        this.id = id;
-        Customer = customer;
-    }
-
-    public Order()
-    {
-    }
 }

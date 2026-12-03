@@ -1,9 +1,8 @@
-namespace Repair.Frontend.Abstraction
+namespace Repair.Frontend.Abstraction;
+
+internal interface INavigationService
 {
-    internal interface INavigationService
-    {
-        void RegisterContentFrame(Frame frame);
-        void NavigateTo(UIElement element, string name);
-        void NavigateBack();
-    }
+    void RegisterContentFrame(Frame frame);
+    void NavigateTo(UIElement element, string name);
+    void NavigateBack();
 }

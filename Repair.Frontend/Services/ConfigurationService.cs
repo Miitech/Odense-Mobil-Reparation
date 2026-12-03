@@ -1,5 +1,5 @@
-using Repair.Frontend.Settings;
 using Microsoft.Extensions.Configuration;
+using Repair.Frontend.Settings;
 #if __WASM__
 using System.Runtime.InteropServices.JavaScript;
 #endif
@@ -34,7 +34,7 @@ public partial class ConfigurationService
 
     public Uri GetApiBaseAddress(IConfiguration configuration)
     {
-        if (!Uri.TryCreate(configuration[API_BASE_ADDRESS], UriKind.Absolute, out var uri) ||
+        if (!Uri.TryCreate(configuration[API_BASE_ADDRESS], UriKind.Absolute, out Uri? uri) ||
             (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
         {
             throw new InvalidOperationException($"Missing or invalid configuration: {API_BASE_ADDRESS}.");
@@ -56,7 +56,7 @@ public partial class ConfigurationService
             throw new InvalidOperationException("Invalid configuration: Search:DebounceDelayMilliseconds.");
         }
 
-        return new SearchSettings { DebounceDelayMilliseconds = delay };
+        return new SearchSettings {DebounceDelayMilliseconds = delay,};
     }
 
 #if __WASM__

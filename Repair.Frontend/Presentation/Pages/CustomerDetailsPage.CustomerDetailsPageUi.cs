@@ -1,6 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
 using Repair.Frontend.Extensions;
-using Repair.Frontend.Presentation.Core;
 using Repair.Frontend.Presentation.Core.Details;
 using Repair.Frontend.Presentation.Factory;
 using Repair.Frontend.Presentation.Pieces;
@@ -63,7 +61,8 @@ internal sealed partial class CustomerDetailsPage
             ArgumentsFactory argumentsFactory = Logic.GetArgumentsFactory();
 
             ViewModel.OrdersGrid = new OrdersGrid(
-                argumentsFactory.CreateOrderGridArguments($"{nameof(CustomerDetailsPage)}-1", ViewModel.Arguments.CustomerId));
+                argumentsFactory.CreateOrderGridArguments($"{nameof(CustomerDetailsPage)}-1",
+                    ViewModel.Arguments.CustomerId));
 
             ViewModel.OrdersGrid.ViewModel.DataGrid.SelectionChanged += Logic.OrderClicked;
 

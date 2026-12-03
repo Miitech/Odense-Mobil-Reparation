@@ -1,24 +1,24 @@
-using Repair.Frontend.Services;
-using Repair.Frontend.Presentation.Pages;
-using Repair.Models.Dto.Get;
-using Repair.Models.Services.Caching;
+using CommunityToolkit.WinUI.UI.Controls;
 using Repair.Frontend.Abstraction;
-using Repair.Frontend.Extensions;
 using Repair.Frontend.Presentation.Core;
 using Repair.Frontend.Presentation.Factory;
+using Repair.Frontend.Presentation.Pages;
+using Repair.Frontend.Services;
+using Repair.Models.Dto.Get;
 using Repair.Models.Entity.ComplexSearchable;
 using Repair.Models.Entity.Searchable;
+using Repair.Models.Services.Caching;
 
 namespace Repair.Frontend.Presentation.Pieces;
 
 internal sealed partial class OrdersGrid
 {
-    internal sealed partial class OrdersGridLogic : BaseLogic<OrdersGridViewModel>
+    internal sealed class OrdersGridLogic : BaseLogic<OrdersGridViewModel>
     {
-        private readonly IOrderCache orderCache;
         private readonly Debouncer debouncer;
-        private readonly IUiDispatcher uiDispatcher;
         private readonly ILogger<OrdersGridLogic> logger;
+        private readonly IOrderCache orderCache;
+        private readonly IUiDispatcher uiDispatcher;
         private bool ownsSelectionUpdate;
 
         public OrdersGridLogic(OrdersGridViewModel viewModel) : base(viewModel)
@@ -39,7 +39,7 @@ internal sealed partial class OrdersGrid
 
         private async void SearchTextChanged(object? sender, EventArgs e)
         {
-            await debouncer.Run(SearchOrders, delayed: true);
+            await debouncer.Run(SearchOrders, true);
         }
 
         public void Activate()
@@ -69,6 +69,7 @@ internal sealed partial class OrdersGrid
                 view.Synchronizing -= CacheSynchronizing;
                 view.Synchronized -= CacheSynchronized;
             }
+
             ViewModel.CacheView = null;
             if (ViewModel.Arguments.ViewIdentifier != $"{nameof(OrdersPage)}-1")
             {
@@ -99,9 +100,8 @@ internal sealed partial class OrdersGrid
 
         private async Task RestoreSortAndRefresh()
         {
-            var column = ViewModel.DataGrid.Columns.FirstOrDefault(x => x.SortDirection is not null);
-            await ApplySort(column?.Tag as string,
-                column?.SortDirection == CommunityToolkit.WinUI.UI.Controls.DataGridSortDirection.Ascending);
+            DataGridColumn? column = ViewModel.DataGrid.Columns.FirstOrDefault(x => x.SortDirection is not null);
+            await ApplySort(column?.Tag as string, column?.SortDirection == DataGridSortDirection.Ascending);
             await RefreshOrders();
         }
 
@@ -125,7 +125,7 @@ internal sealed partial class OrdersGrid
             }
         }
 
-        public Task RefreshOrders() => debouncer.Run(SearchOrders, delayed: false);
+        public Task RefreshOrders() => debouncer.Run(SearchOrders, false);
 
         private async Task SearchOrders(CancellationToken cancellationToken)
         {

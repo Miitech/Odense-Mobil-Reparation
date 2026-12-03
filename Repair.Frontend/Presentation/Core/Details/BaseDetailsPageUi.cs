@@ -20,7 +20,9 @@ internal abstract class BaseDetailsPageUi<TLogic, TViewModel>(TLogic logic, TVie
         grid.Children.Add(CreatePrintButton().SetColumn(0));
 
         for (var i = 0; i < leftButtons.Length; i++)
+        {
             grid.Children.Add(leftButtons[i].SetColumn(i + 1));
+        }
 
         int rightSideStartColumn = leftButtons.Length + 2;
 

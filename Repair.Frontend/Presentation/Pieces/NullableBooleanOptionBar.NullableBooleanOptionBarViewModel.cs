@@ -4,24 +4,24 @@ internal sealed partial class NullableBooleanOptionBar
 {
     internal sealed partial class NullableBooleanOptionBarViewModel : ObservableObject
     {
-        public NullableBooleanOptionBarArguments Arguments { get; }
-        internal event EventHandler? SelectionChanged;
-
-        [ObservableProperty] private bool? selectedValue = null;
-
         [ObservableProperty] private string header = string.Empty;
 
-        public RadioButton YesButton { get; set; } = null!;
-
-        public RadioButton NoButton { get; set; } = null!;
-
-        public RadioButton AnyButton { get; set; } = null!;
+        [ObservableProperty] private bool? selectedValue;
 
         public NullableBooleanOptionBarViewModel(NullableBooleanOptionBarArguments arguments)
         {
             Arguments = arguments;
             Header = arguments.Header;
         }
+
+        public NullableBooleanOptionBarArguments Arguments { get; }
+
+        public RadioButton YesButton { get; set; } = null!;
+
+        public RadioButton NoButton { get; set; } = null!;
+
+        public RadioButton AnyButton { get; set; } = null!;
+        internal event EventHandler? SelectionChanged;
 
         partial void OnSelectedValueChanged(bool? value)
         {

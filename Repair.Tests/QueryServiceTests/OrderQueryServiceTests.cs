@@ -730,7 +730,11 @@ public class OrderQueryServiceTests
             await using RepairDatabaseContext context = CreateContext();
             Customer customer = EntityFactory.CreateCustomer("André", "12345678", "andre@example.com");
             var service = new OrderQueryService(context);
-            Order[] entities = [EntityFactory.CreateOrder("Phone", "Screen", customer), EntityFactory.CreateOrder("Tablet", "Keyboard", customer)];
+            Order[] entities =
+            [
+                EntityFactory.CreateOrder("Phone", "Screen", customer),
+                EntityFactory.CreateOrder("Tablet", "Keyboard", customer),
+            ];
 
             // Act
             await service.AddEntities(entities);
@@ -824,7 +828,7 @@ public class OrderQueryServiceTests
             var service = new OrderQueryService(staleContext);
 
             // Act
-            Func<Task> act = () => service.UpdateEntity(stale);
+            var act = () => service.UpdateEntity(stale);
 
             // Assert
             updatedVersion.Should().NotEqual(staleVersion);
@@ -854,7 +858,7 @@ public class OrderQueryServiceTests
             var service = new OrderQueryService(staleContext);
 
             // Act
-            Func<Task> act = () => service.UpdateEntity(stale);
+            var act = () => service.UpdateEntity(stale);
 
             // Assert
             updatedVersion.Should().NotEqual(staleVersion);
@@ -927,7 +931,11 @@ public class OrderQueryServiceTests
             // Arrange
             await using RepairDatabaseContext context = CreateContext();
             Customer customer = EntityFactory.CreateCustomer("André", "12345678", "andre@example.com");
-            Order[] entities = [EntityFactory.CreateOrder("Phone", "Screen", customer), EntityFactory.CreateOrder("Tablet", "Keyboard", customer)];
+            Order[] entities =
+            [
+                EntityFactory.CreateOrder("Phone", "Screen", customer),
+                EntityFactory.CreateOrder("Tablet", "Keyboard", customer),
+            ];
             context.Orders.AddRange(entities);
             await context.SaveChangesAsync();
 
@@ -935,7 +943,9 @@ public class OrderQueryServiceTests
             var before = await beforeContext.Orders.ToDictionaryAsync(x => x.Id, x => x.Version.ToArray());
             var service = new OrderQueryService(context);
             foreach (Order item in entities)
+            {
                 item.RepairWhat += " Updated";
+            }
 
             // Act
             await service.UpdateEntities(entities);

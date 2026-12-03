@@ -1,18 +1,14 @@
-using Microsoft.Extensions.Logging.Abstractions;
-using System;
-using System.Linq;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 using FluentAssertions;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Repair.Models.Api;
-using Repair.Models.Dto.Get;
 using Repair.Models.Dto.Add;
+using Repair.Models.Dto.Get;
 using Repair.Models.Dto.Update;
 using Repair.Models.Entity.ComplexSearchable;
 using Repair.Models.Entity.Searchable;
-using Repair.Services.Caching;
 using Repair.Services;
+using Repair.Services.Caching;
 using Repair.Tests.Shared.Factory;
 
 namespace Repair.Tests.CacheTests;
@@ -33,8 +29,9 @@ public class EntityCacheTests
 
             var pending = new TaskCompletionSource<GetCustomerDto>(TaskCreationOptions.RunContinuationsAsynchronously);
             api.SetupSequence(x => x.GetSingle(1)).Returns(pending.Task).ReturnsAsync(second);
-            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
-            Task<GetCustomerDto> older = cache.GetSingle(1);
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
+            var older = cache.GetSingle(1);
 
             // Act
             await cache.GetSingle(1);
@@ -57,8 +54,9 @@ public class EntityCacheTests
 
             var pending = new TaskCompletionSource<GetCustomerDto>(TaskCreationOptions.RunContinuationsAsynchronously);
             api.SetupSequence(x => x.GetSingle(1)).Returns(pending.Task).ReturnsAsync(second);
-            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
-            Task<GetCustomerDto> older = cache.GetSingle(1);
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
+            var older = cache.GetSingle(1);
 
             // Act
             await cache.GetSingle(1);
@@ -81,8 +79,9 @@ public class EntityCacheTests
 
             var pending = new TaskCompletionSource<GetCustomerDto>(TaskCreationOptions.RunContinuationsAsynchronously);
             api.SetupSequence(x => x.GetSingle(1)).Returns(pending.Task).ReturnsAsync(second);
-            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
-            Task<GetCustomerDto> older = cache.GetSingle(1);
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
+            var older = cache.GetSingle(1);
 
             // Act
             pending.SetResult(first);
@@ -106,9 +105,10 @@ public class EntityCacheTests
 
             var pending = new TaskCompletionSource<GetCustomerDto>(TaskCreationOptions.RunContinuationsAsynchronously);
             api.SetupSequence(x => x.GetSingle(1)).ReturnsAsync(first).Returns(pending.Task).ReturnsAsync(unchanged);
-            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
             await cache.GetSingle(1);
-            Task<GetCustomerDto> older = cache.GetSingle(1);
+            var older = cache.GetSingle(1);
 
             // Act
             await cache.GetSingle(1);
@@ -132,8 +132,9 @@ public class EntityCacheTests
 
             var pending = new TaskCompletionSource<GetOrderDto>(TaskCreationOptions.RunContinuationsAsynchronously);
             api.SetupSequence(x => x.GetSingle(1)).Returns(pending.Task).ReturnsAsync(second);
-            var cache = new OrderCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<OrderCache>.Instance);
-            Task<GetOrderDto> older = cache.GetSingle(1);
+            var cache = new OrderCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<OrderCache>.Instance);
+            var older = cache.GetSingle(1);
 
             // Act
             await cache.GetSingle(1);
@@ -158,8 +159,9 @@ public class EntityCacheTests
 
             var pending = new TaskCompletionSource<GetOrderDto>(TaskCreationOptions.RunContinuationsAsynchronously);
             api.SetupSequence(x => x.GetSingle(1)).Returns(pending.Task).ReturnsAsync(second);
-            var cache = new OrderCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<OrderCache>.Instance);
-            Task<GetOrderDto> older = cache.GetSingle(1);
+            var cache = new OrderCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<OrderCache>.Instance);
+            var older = cache.GetSingle(1);
 
             // Act
             await cache.GetSingle(1);
@@ -180,7 +182,8 @@ public class EntityCacheTests
             second.UpdatedDateTime = first.UpdatedDateTime;
 
             api.SetupSequence(x => x.GetSingle(1)).ReturnsAsync(first).ReturnsAsync(second);
-            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
 
             // Act
             GetCustomerDto initial = await cache.GetSingle(1);
@@ -201,7 +204,8 @@ public class EntityCacheTests
             second.UpdatedDateTime = first.UpdatedDateTime;
 
             api.SetupSequence(x => x.GetSingle(1)).ReturnsAsync(first).ReturnsAsync(second);
-            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
             await cache.GetSingle(1);
 
             // Act
@@ -222,7 +226,8 @@ public class EntityCacheTests
             second.Customer.UpdatedDateTime = first.Customer.UpdatedDateTime;
 
             api.SetupSequence(x => x.GetSingle(1)).ReturnsAsync(first).ReturnsAsync(second);
-            var cache = new OrderCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<OrderCache>.Instance);
+            var cache = new OrderCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<OrderCache>.Instance);
             await cache.GetSingle(1);
 
             // Act
@@ -243,7 +248,8 @@ public class EntityCacheTests
             second.Customer.UpdatedDateTime = first.Customer.UpdatedDateTime;
 
             api.SetupSequence(x => x.GetSingle(1)).ReturnsAsync(first).ReturnsAsync(second);
-            var cache = new OrderCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<OrderCache>.Instance);
+            var cache = new OrderCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<OrderCache>.Instance);
             await cache.GetSingle(1);
 
             // Act
@@ -265,9 +271,11 @@ public class EntityCacheTests
             var pending =
                 new TaskCompletionSource<IEnumerable<GetCustomerDto>>(
                     TaskCreationOptions.RunContinuationsAsynchronously);
-            api.SetupSequence(x => x.GetAll()).Returns(pending.Task).ThrowsAsync(new Exception("Simulated API retrieval failure"));
-            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
-            Task<IEnumerable<GetCustomerDto>> older = cache.GetAll();
+            api.SetupSequence(x => x.GetAll()).Returns(pending.Task)
+                .ThrowsAsync(new Exception("Simulated API retrieval failure"));
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
+            var older = cache.GetAll();
 
             // Act
             Func<Task> failed = async () => await cache.GetAll();
@@ -294,8 +302,9 @@ public class EntityCacheTests
             GetCustomerDto unchanged = DtoFactory.CreateGetCustomer(1, 1);
             unchanged.UpdatedDateTime = first.UpdatedDateTime;
             api.Setup(x => x.GetSingle(1)).ReturnsAsync(unchanged);
-            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
-            Task<IEnumerable<GetCustomerDto>> older = cache.GetAll();
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
+            var older = cache.GetAll();
 
             // Act
             await cache.GetAll();
@@ -326,8 +335,9 @@ public class EntityCacheTests
                     TaskCreationOptions.RunContinuationsAsynchronously);
             api.Setup(x => x.Search(anna)).Returns(pending.Task);
             api.Setup(x => x.Search(peter)).ReturnsAsync(new[] {second,});
-            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
-            Task<IEnumerable<GetCustomerDto>> older = cache.Search(anna);
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
+            var older = cache.Search(anna);
 
             // Act
             await cache.Search(peter);
@@ -354,8 +364,9 @@ public class EntityCacheTests
             GetCustomerDto unchanged = DtoFactory.CreateGetCustomer(1, 1);
             unchanged.UpdatedDateTime = first.UpdatedDateTime;
             api.Setup(x => x.GetSingle(1)).ReturnsAsync(unchanged);
-            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
-            Task<IEnumerable<GetCustomerDto>> older = cache.Search(criteria);
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
+            var older = cache.Search(criteria);
 
             // Act
             await cache.Search(criteria);
@@ -380,7 +391,8 @@ public class EntityCacheTests
             var searchable = new SearchableCustomer();
             api.SetupSequence(x => x.GetSingle(1)).ReturnsAsync(first).ReturnsAsync(unchanged);
             api.Setup(x => x.Search(searchable)).ReturnsAsync(Array.Empty<GetCustomerDto>());
-            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
             await cache.GetSingle(1);
 
             // Act
@@ -401,7 +413,8 @@ public class EntityCacheTests
             GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1);
             var criteria = new SearchableCustomer();
             api.SetupSequence(x => x.Search(criteria)).ReturnsAsync(new[] {first,}).ReturnsAsync(new[] {second,});
-            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
             await cache.Search(criteria);
 
             // Act
@@ -430,8 +443,9 @@ public class EntityCacheTests
             GetCustomerDto unchanged = DtoFactory.CreateGetCustomer(1, 1);
             unchanged.UpdatedDateTime = first.UpdatedDateTime;
             api.Setup(x => x.GetSingle(1)).ReturnsAsync(unchanged);
-            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
-            Task<IEnumerable<GetCustomerDto>> older = cache.SearchComplex(criteria);
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
+            var older = cache.SearchComplex(criteria);
 
             // Act
             await cache.SearchComplex(criteria);
@@ -462,7 +476,8 @@ public class EntityCacheTests
             {
                 unchangedSecond, unchangedFirst,
             });
-            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
             await cache.GetAll();
 
             // Act
@@ -482,10 +497,11 @@ public class EntityCacheTests
         {
             // Arrange
             var api = new Mock<ICustomerApi>(MockBehavior.Strict);
-            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
 
             // Act
-            var result = cache.GetCached(1);
+            GetCustomerDto? result = cache.GetCached(1);
 
             // Assert
             result.Should().BeNull();
@@ -497,12 +513,13 @@ public class EntityCacheTests
             // Arrange
             var api = new Mock<ICustomerApi>(MockBehavior.Strict);
             GetCustomerDto customer = DtoFactory.CreateGetCustomer(1, 1);
-            api.Setup(x => x.GetAll()).ReturnsAsync(new[] { customer });
-            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
+            api.Setup(x => x.GetAll()).ReturnsAsync(new[] {customer,});
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
             await cache.GetAll();
 
             // Act
-            var result = cache.GetCached(1);
+            GetCustomerDto? result = cache.GetCached(1);
 
             // Assert
             result.Should().BeSameAs(customer);
@@ -515,12 +532,13 @@ public class EntityCacheTests
             var api = new Mock<ICustomerApi>(MockBehavior.Strict);
             api.Setup(x => x.GetSingle(1)).ReturnsAsync(DtoFactory.CreateGetCustomer(1, 1));
             api.Setup(x => x.DeleteSingle(1)).Returns(Task.CompletedTask);
-            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
             await cache.GetSingle(1);
             await cache.DeleteSingle(1);
 
             // Act
-            var result = cache.GetCached(1);
+            GetCustomerDto? result = cache.GetCached(1);
 
             // Assert
             result.Should().BeNull();
@@ -531,7 +549,8 @@ public class EntityCacheTests
         {
             // Arrange
             var api = new Mock<ICustomerApi>(MockBehavior.Strict);
-            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
 
             // Act
             var all = cache.GetCached();
@@ -550,7 +569,8 @@ public class EntityCacheTests
             // Arrange
             var api = new Mock<ICustomerApi>(MockBehavior.Strict);
             api.Setup(x => x.Search(It.IsAny<SearchableCustomer>())).ReturnsAsync(Array.Empty<GetCustomerDto>());
-            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
             await cache.Search(new SearchableCustomer());
 
             // Act
@@ -572,7 +592,8 @@ public class EntityCacheTests
             updated.UpdatedDateTime = first.UpdatedDateTime.AddMinutes(1);
             api.Setup(x => x.GetAll()).ReturnsAsync(new[] {second, first,});
             api.Setup(x => x.GetSingle(1)).ReturnsAsync(updated);
-            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
             await cache.GetAll();
             await cache.GetSingle(1);
 
@@ -597,7 +618,8 @@ public class EntityCacheTests
             var peter = new SearchableCustomer {Name = "Peter",};
             api.Setup(x => x.Search(anna)).ReturnsAsync(new[] {first,});
             api.Setup(x => x.Search(peter)).ReturnsAsync(new[] {second,});
-            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
             await cache.Search(anna);
             await cache.Search(peter);
 
@@ -622,7 +644,8 @@ public class EntityCacheTests
             api.Setup(x =>
                     x.SearchComplex(It.Is<ComplexSearchableCustomer>(q => q.Name == "Anna" && q.Searchable.Id == 1)))
                 .ReturnsAsync(new[] {first,});
-            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
             await cache.SearchComplex(criteria);
             criteria.Name = "Peter";
             criteria.Searchable.Id = 2;
@@ -651,10 +674,12 @@ public class EntityCacheTests
             unchanged.UpdatedDateTime = created.UpdatedDateTime;
             api.Setup(x => x.GetAll()).ReturnsAsync(Array.Empty<GetCustomerDto>());
             api.Setup(x => x.Search(It.IsAny<SearchableCustomer>())).ReturnsAsync(Array.Empty<GetCustomerDto>());
-            api.Setup(x => x.SearchComplex(It.IsAny<ComplexSearchableCustomer>())).ReturnsAsync(Array.Empty<GetCustomerDto>());
+            api.Setup(x => x.SearchComplex(It.IsAny<ComplexSearchableCustomer>()))
+                .ReturnsAsync(Array.Empty<GetCustomerDto>());
             api.Setup(x => x.AddSingle(dto)).ReturnsAsync(created);
             api.Setup(x => x.GetSingle(1)).ReturnsAsync(unchanged);
-            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
             await cache.GetAll();
             await cache.Search(new SearchableCustomer());
             await cache.SearchComplex(new ComplexSearchableCustomer());
@@ -678,12 +703,13 @@ public class EntityCacheTests
         {
             // Arrange
             var api = new Mock<ICustomerApi>(MockBehavior.Strict);
-            AddCustomerDto[] dtos = [new(), new()];
+            AddCustomerDto[] dtos = [new(), new(),];
             GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1);
             GetCustomerDto second = DtoFactory.CreateGetCustomer(2, 1);
-            api.Setup(x => x.AddMultiple(dtos)).ReturnsAsync(new[] { first, second });
-            api.Setup(x => x.GetAll()).ReturnsAsync(new[] { first, second });
-            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
+            api.Setup(x => x.AddMultiple(dtos)).ReturnsAsync(new[] {first, second,});
+            api.Setup(x => x.GetAll()).ReturnsAsync(new[] {first, second,});
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
             await cache.GetAll();
 
             // Act
@@ -705,9 +731,10 @@ public class EntityCacheTests
             var api = new Mock<ICustomerApi>(MockBehavior.Strict);
             GetCustomerDto first = DtoFactory.CreateGetCustomer(1, 1);
             var dto = new UpdateCustomerDto();
-            api.Setup(x => x.GetAll()).ReturnsAsync(new[] { first });
+            api.Setup(x => x.GetAll()).ReturnsAsync(new[] {first,});
             api.Setup(x => x.UpdateSingle(1, dto)).ThrowsAsync(new Exception("Simulated API update failure"));
-            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
             await cache.GetAll();
 
             // Act
@@ -727,15 +754,18 @@ public class EntityCacheTests
             // Arrange
             var api = new Mock<ICustomerApi>(MockBehavior.Strict);
             GetCustomerDto deleted = DtoFactory.CreateGetCustomer(1, 1);
-            var pending = new TaskCompletionSource<IEnumerable<GetCustomerDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var pending =
+                new TaskCompletionSource<IEnumerable<GetCustomerDto>>(
+                    TaskCreationOptions.RunContinuationsAsynchronously);
             api.SetupSequence(x => x.GetAll()).Returns(pending.Task).ReturnsAsync(Array.Empty<GetCustomerDto>());
             api.Setup(x => x.DeleteSingle(1)).Returns(Task.CompletedTask);
-            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
-            Task<IEnumerable<GetCustomerDto>> request = cache.GetAll();
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
+            var request = cache.GetAll();
 
             // Act
             await cache.DeleteSingle(1);
-            pending.SetResult(new[] { deleted });
+            pending.SetResult(new[] {deleted,});
             var result = await request;
 
             // Assert
@@ -751,10 +781,12 @@ public class EntityCacheTests
             var api = new Mock<ICustomerApi>(MockBehavior.Strict);
             GetCustomerDto deleted = DtoFactory.CreateGetCustomer(1, 1);
             var pending = new TaskCompletionSource<GetCustomerDto>(TaskCreationOptions.RunContinuationsAsynchronously);
-            api.SetupSequence(x => x.GetSingle(1)).Returns(pending.Task).ThrowsAsync(new Exception("Requested entity no longer exists"));
+            api.SetupSequence(x => x.GetSingle(1)).Returns(pending.Task)
+                .ThrowsAsync(new Exception("Requested entity no longer exists"));
             api.Setup(x => x.DeleteSingle(1)).Returns(Task.CompletedTask);
-            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance), NullLogger<CustomerCache>.Instance);
-            Task<GetCustomerDto> request = cache.GetSingle(1);
+            var cache = new CustomerCache(api.Object, new NotificationService(NullLogger<NotificationService>.Instance),
+                NullLogger<CustomerCache>.Instance);
+            var request = cache.GetSingle(1);
 
             // Act
             await cache.DeleteSingle(1);

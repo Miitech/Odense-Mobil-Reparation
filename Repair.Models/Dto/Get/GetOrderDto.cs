@@ -5,6 +5,8 @@ namespace Repair.Models.Dto.Get;
 
 public class GetOrderDto : IGetDto, IOrderData
 {
+    public GetCustomerDto Customer { get; set; } = null!;
+
     /// <inheritdoc />
     public int Id { get; set; }
 
@@ -37,6 +39,4 @@ public class GetOrderDto : IGetDto, IOrderData
 
     /// <inheritdoc />
     public bool IsOrderComplete { get; set; }
-
-    public GetCustomerDto Customer { get; set; } = null!;
 }

@@ -1,16 +1,18 @@
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Configuration;
-using Repair.Frontend.Styles;
 using Repair.Frontend.Services;
-using Uno.Resizetizer;
+using Repair.Frontend.Styles;
+using UnhandledExceptionEventArgs = Microsoft.UI.Xaml.UnhandledExceptionEventArgs;
 
 namespace Repair.Frontend;
 
 public partial class App : Application
 {
+    private ILogger<App>? logger;
+
     /// <summary>
-    /// Initializes the singleton application object. This is the first line of authored code
-    /// executed, and as such is the logical equivalent of main() or WinMain().
+    ///     Initializes the singleton application object. This is the first line of authored code
+    ///     executed, and as such is the logical equivalent of main() or WinMain().
     /// </summary>
     public App()
     {
@@ -18,8 +20,6 @@ public partial class App : Application
 
         UnhandledException += OnUnhandledException;
     }
-
-    private ILogger<App>? logger;
 
     private Window? MainWindow { get; set; }
     protected IHost? Host { get; private set; }
@@ -72,7 +72,7 @@ public partial class App : Application
         }
     }
 
-    private void OnUnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs args)
+    private void OnUnhandledException(object sender, UnhandledExceptionEventArgs args)
     {
         if (logger is null)
         {

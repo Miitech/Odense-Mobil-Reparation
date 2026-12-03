@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Microsoft.Extensions.DependencyInjection;
 using Refit;
 using Repair.Abstractions.Api;
 using Repair.Abstractions.Startup;
@@ -15,7 +14,7 @@ public class RefitStartupModule(Uri baseAddress, Action<Action<ILogger>> queueSt
 
     public void ConfigureServices(IServiceCollection services)
     {
-        var settings = CreateSettings();
+        RefitSettings settings = CreateSettings();
 
         RegisterClient<ICustomerApi>(services, settings);
         RegisterClient<IOrderApi>(services, settings);

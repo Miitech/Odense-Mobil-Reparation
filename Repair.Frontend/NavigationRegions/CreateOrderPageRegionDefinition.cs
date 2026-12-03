@@ -39,7 +39,7 @@ public class CreateOrderPageRegionDefinition(ILogger<CreateOrderPageRegionDefini
         {
             Height = 24,
         };
-        grid.DefineColumns(GridUnitType.Auto, [1, 1,]);
+        grid.DefineColumns(GridUnitType.Auto, 1, 1);
 
         grid.Children.Add(new SymbolIcon(Symbol.Add)
         {

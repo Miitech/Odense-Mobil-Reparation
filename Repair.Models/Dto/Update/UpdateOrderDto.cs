@@ -6,9 +6,6 @@ namespace Repair.Models.Dto.Update;
 public class UpdateOrderDto : IUpdateDto, IOrderData
 {
     /// <inheritdoc />
-    public byte[] Version { get; set; } = [];
-
-    /// <inheritdoc />
     public string HandInWhat { get; set; } = string.Empty;
 
     /// <inheritdoc />
@@ -28,4 +25,7 @@ public class UpdateOrderDto : IUpdateDto, IOrderData
 
     /// <inheritdoc />
     public bool IsOrderComplete { get; set; }
+
+    /// <inheritdoc />
+    public byte[] Version { get; set; } = [];
 }

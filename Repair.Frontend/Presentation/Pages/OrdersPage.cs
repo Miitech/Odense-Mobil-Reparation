@@ -1,16 +1,13 @@
-using CommunityToolkit.WinUI.UI.Controls;
 using Repair.Frontend.Abstraction;
 using Repair.Frontend.Presentation.Factory;
 
 namespace Repair.Frontend.Presentation.Pages;
 
 /// <summary>
-/// Shows all orders and allows narrowing the list through search.
+///     Shows all orders and allows narrowing the list through search.
 /// </summary>
 internal sealed partial class OrdersPage : Border, INavigationRefreshable
 {
-    private OrdersPageViewModel ViewModel => (OrdersPageViewModel) DataContext;
-
     public OrdersPage(OrdersPageArguments arguments)
     {
         ArgumentNullException.ThrowIfNull(arguments);
@@ -23,11 +20,13 @@ internal sealed partial class OrdersPage : Border, INavigationRefreshable
         Child = ui.CreateContentGrid();
     }
 
-    internal sealed record OrdersPageArguments(INavigationService NavigationService);
+    private OrdersPageViewModel ViewModel => (OrdersPageViewModel) DataContext;
 
     /// <inheritdoc />
     public void RefreshAfterNavigation()
     {
         ViewModel.OrdersGrid.RefreshAfterNavigation();
     }
+
+    internal sealed record OrdersPageArguments(INavigationService NavigationService);
 }

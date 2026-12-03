@@ -1,6 +1,6 @@
-using Repair.Models.Api;
 using Repair.Abstractions.Persistence;
 using Repair.Api.Controllers.Core;
+using Repair.Models.Api;
 using Repair.Models.Dto.Add;
 using Repair.Models.Dto.Get;
 using Repair.Models.Dto.Update;
@@ -10,19 +10,12 @@ using Repair.Models.Entity.Searchable;
 
 namespace Repair.Api.Controllers;
 
-public class CustomerController : EntityController<
-    Customer,
-    SearchableCustomer,
-    ComplexSearchableCustomer,
-    AddCustomerDto,
-    UpdateCustomerDto,
-    GetCustomerDto,
-    CustomerController>, ICustomerApi
+public class CustomerController : EntityController<Customer, SearchableCustomer, ComplexSearchableCustomer,
+    AddCustomerDto, UpdateCustomerDto, GetCustomerDto, CustomerController>, ICustomerApi
 {
     public CustomerController(
         IEntityQueryService<Customer, SearchableCustomer> queryService,
-        ILogger<CustomerController> logger)
-        : base(queryService, logger)
+        ILogger<CustomerController> logger) : base(queryService, logger)
     {
     }
 

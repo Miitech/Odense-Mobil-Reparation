@@ -1,7 +1,4 @@
-using System;
-using System.Collections.Generic;
 using FluentAssertions;
-using Repair.Models.Entity.Searchable;
 using Repair.Models.Entity.ComplexSearchable;
 
 namespace Repair.Tests.SearchableTests;
@@ -20,7 +17,7 @@ public class ComplexSearchableCustomerTests
 
         // Assert
         result.Should().BeTrue();
-        first.Equals((object)second).Should().BeTrue();
+        first.Equals((object) second).Should().BeTrue();
         first.GetHashCode().Should().Be(second.GetHashCode());
     }
 
@@ -31,7 +28,7 @@ public class ComplexSearchableCustomerTests
         ComplexSearchableCustomer first = new();
 
         // Act
-        bool result = first.Equals((ComplexSearchableCustomer?)null);
+        bool result = first.Equals(null);
 
         // Assert
         result.Should().BeFalse();
@@ -43,7 +40,7 @@ public class ComplexSearchableCustomerTests
         // Arrange
         ComplexSearchableCustomer first = new();
         ComplexSearchableCustomer second = new();
-        Dictionary<ComplexSearchableCustomer, int[]> results = new() { [first] = [1, 2], };
+        Dictionary<ComplexSearchableCustomer, int[]> results = new() {[first] = [1, 2,],};
 
         // Act
         bool found = results.TryGetValue(second, out int[]? ids);

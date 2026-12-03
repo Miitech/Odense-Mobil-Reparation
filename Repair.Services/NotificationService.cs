@@ -8,8 +8,15 @@ public sealed class NotificationService(ILogger<NotificationService> logger) : I
     public event Func<int, Task>? CustomerUpdated;
     public event Func<int, Task>? CustomerDeleted;
 
-    public Task NotifyCustomerUpdated(int id) => Notify(CustomerUpdated, id, nameof(CustomerUpdated));
-    public Task NotifyCustomerDeleted(int id) => Notify(CustomerDeleted, id, nameof(CustomerDeleted));
+    public Task NotifyCustomerUpdated(int id)
+    {
+        return Notify(CustomerUpdated, id, nameof(CustomerUpdated));
+    }
+
+    public Task NotifyCustomerDeleted(int id)
+    {
+        return Notify(CustomerDeleted, id, nameof(CustomerDeleted));
+    }
 
     /// <summary>Awaits every subscriber rather than only the last multicast delegate result.</summary>
     private async Task Notify(Func<int, Task>? handlers, int id, string notification)

@@ -18,20 +18,6 @@ public class BogusService
         "Google Pixel 9",
     ];
 
-    private readonly string[] shortRepairTypes =
-    [
-        "Screen replacement",
-        "Battery replacement",
-        "Charging port repair",
-        "Water damage",
-        "Speaker repair",
-        "Microphone repair",
-        "Camera replacement",
-        "Software issue",
-        "Power button repair",
-        "Diagnostic check",
-    ];
-
     private readonly string[] longRepairTypes =
     [
         "Customer reports intermittent charging issues when cable is moved slightly",
@@ -51,12 +37,26 @@ public class BogusService
         "Customer requests a full inspection because the device has experienced random shutdowns, poor battery life, overheating and occasional touch screen freezes over the last several months",
     ];
 
+    private readonly string[] shortRepairTypes =
+    [
+        "Screen replacement",
+        "Battery replacement",
+        "Charging port repair",
+        "Water damage",
+        "Speaker repair",
+        "Microphone repair",
+        "Camera replacement",
+        "Software issue",
+        "Power button repair",
+        "Diagnostic check",
+    ];
+
     public IReadOnlyList<Customer> CreateCustomers(
         int customerCount, int minimumOrdersPerCustomer = 0, int maximumOrdersPerCustomer = 5)
     {
         Faker faker = new();
 
-        List<Customer> customers = CreateCustomerFaker().Generate(customerCount);
+        var customers = CreateCustomerFaker().Generate(customerCount);
 
         foreach (Customer customer in customers)
         {

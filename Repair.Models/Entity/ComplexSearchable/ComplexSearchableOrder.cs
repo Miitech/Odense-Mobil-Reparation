@@ -1,4 +1,3 @@
-using System;
 using Repair.Abstractions.Persistence;
 using Repair.Models.Entity.Searchable;
 
@@ -6,8 +5,6 @@ namespace Repair.Models.Entity.ComplexSearchable;
 
 public class ComplexSearchableOrder : IComplexSearchable<SearchableOrder>, IEquatable<ComplexSearchableOrder>
 {
-    public SearchableOrder Searchable { get; set; } = new();
-
     public string? HandInWhat { get; set; }
     public string? RepairWhat { get; set; }
     public string? CustomerName { get; set; }
@@ -21,31 +18,29 @@ public class ComplexSearchableOrder : IComplexSearchable<SearchableOrder>, IEqua
     public DateTime? HandInTo { get; set; }
     public DateTime? ReturnedFrom { get; set; }
     public DateTime? ReturnedTo { get; set; }
+    public SearchableOrder Searchable { get; set; } = new();
 
     /// <summary>
-    /// Determines whether both instances represent identical search criteria.
+    ///     Determines whether both instances represent identical search criteria.
     /// </summary>
     public bool Equals(ComplexSearchableOrder? other)
-        => other is not null
-            && Equals(Searchable, other.Searchable)
-            && HandInWhat == other.HandInWhat
-            && RepairWhat == other.RepairWhat
-            && CustomerName == other.CustomerName
-            && BorrowedDevice == other.BorrowedDevice
-            && UseFuzzy == other.UseFuzzy
-            && IsOrderComplete == other.IsOrderComplete
-            && HandInFrom == other.HandInFrom
-            && HandInTo == other.HandInTo
-            && ReturnedFrom == other.ReturnedFrom
-            && ReturnedTo == other.ReturnedTo;
+    {
+        return other is not null && Equals(Searchable, other.Searchable) && HandInWhat == other.HandInWhat &&
+               RepairWhat == other.RepairWhat && CustomerName == other.CustomerName &&
+               BorrowedDevice == other.BorrowedDevice && UseFuzzy == other.UseFuzzy &&
+               IsOrderComplete == other.IsOrderComplete && HandInFrom == other.HandInFrom &&
+               HandInTo == other.HandInTo && ReturnedFrom == other.ReturnedFrom && ReturnedTo == other.ReturnedTo;
+    }
 
     /// <inheritdoc />
     public override bool Equals(object? obj)
-        => obj is ComplexSearchableOrder other && Equals(other);
+    {
+        return obj is ComplexSearchableOrder other && Equals(other);
+    }
 
     /// <summary>
-    /// Computes a hash from the same criteria used for equality.
-    /// Instances must not be modified while used as dictionary keys.
+    ///     Computes a hash from the same criteria used for equality.
+    ///     Instances must not be modified while used as dictionary keys.
     /// </summary>
     public override int GetHashCode()
     {

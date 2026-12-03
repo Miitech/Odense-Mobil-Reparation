@@ -2,6 +2,7 @@ using FluentAssertions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -23,24 +24,27 @@ public class CustomerControllerTests
 {
     public class Fixture
     {
-        protected readonly Mock<IEntityQueryService<Customer, SearchableCustomer>> queryService = new(MockBehavior.Strict);
-        protected readonly Mock<IUrlHelper> urlHelper = new(MockBehavior.Strict);
-        protected readonly DefaultHttpContext httpContext = new();
         protected readonly ICustomerApi api;
+        protected readonly DefaultHttpContext httpContext = new();
+
+        protected readonly Mock<IEntityQueryService<Customer, SearchableCustomer>> queryService =
+            new(MockBehavior.Strict);
+
+        protected readonly Mock<IUrlHelper> urlHelper = new(MockBehavior.Strict);
 
         public Fixture()
         {
             api = new CustomerController(queryService.Object, NullLogger<CustomerController>.Instance)
             {
-                ControllerContext = new ControllerContext { HttpContext = httpContext, },
+                ControllerContext = new ControllerContext {HttpContext = httpContext,},
                 Url = urlHelper.Object,
             };
         }
 
         protected Customer CreateCustomer(int id = 12)
         {
-            var customer = EntityFactory.CreateCustomer("André", "12345678", "andre@example.com").WithId(id);
-            customer.Version = [1, 2, 3];
+            Customer customer = EntityFactory.CreateCustomer("André", "12345678", "andre@example.com").WithId(id);
+            customer.Version = [1, 2, 3,];
             customer.CreatedDateTime = new DateTime(2026, 6, 18, 10, 30, 0, DateTimeKind.Utc);
             customer.UpdatedDateTime = customer.CreatedDateTime.AddHours(1);
             return customer;
@@ -48,8 +52,7 @@ public class CustomerControllerTests
 
         protected void SetupLookup(int id, Customer? customer)
         {
-            queryService.Setup(x => x.GetEntity(It.Is<SearchableCustomer>(s => s.Id == id)))
-                .ReturnsAsync(customer);
+            queryService.Setup(x => x.GetEntity(It.Is<SearchableCustomer>(s => s.Id == id))).ReturnsAsync(customer);
         }
 
         protected void AssertDto(GetCustomerDto dto, Customer customer)
@@ -75,11 +78,11 @@ public class CustomerControllerTests
         public async Task WithExistingId_ReturnsMappedCustomer()
         {
             // Arrange
-            var customer = CreateCustomer();
+            Customer customer = CreateCustomer();
             SetupLookup(customer.Id, customer);
 
             // Act
-            var result = await api.GetSingle(customer.Id);
+            GetCustomerDto result = await api.GetSingle(customer.Id);
 
             // Assert
             AssertDto(result, customer);
@@ -107,7 +110,7 @@ public class CustomerControllerTests
         public async Task WithResults_ReturnsMappedCustomers()
         {
             // Arrange
-            Customer[] customers = [CreateCustomer(), CreateCustomer(13)];
+            Customer[] customers = [CreateCustomer(), CreateCustomer(13),];
             queryService.Setup(x => x.GetAllEntities()).ReturnsAsync(customers);
 
             // Act
@@ -142,8 +145,8 @@ public class CustomerControllerTests
         public async Task WithResults_ReturnsMappedCustomers()
         {
             // Arrange
-            var searchable = new SearchableCustomer { Name = "André", };
-            Customer[] customers = [CreateCustomer(), CreateCustomer(13)];
+            var searchable = new SearchableCustomer {Name = "André",};
+            Customer[] customers = [CreateCustomer(), CreateCustomer(13),];
             queryService.Setup(x => x.GetEntities(searchable)).ReturnsAsync(customers);
 
             // Act
@@ -160,7 +163,7 @@ public class CustomerControllerTests
         public async Task WithNoResults_ReturnsEmptyCollection()
         {
             // Arrange
-            var searchable = new SearchableCustomer { Name = "André", };
+            var searchable = new SearchableCustomer {Name = "André",};
             Customer[] customers = [];
             queryService.Setup(x => x.GetEntities(searchable)).ReturnsAsync(customers);
 
@@ -179,8 +182,8 @@ public class CustomerControllerTests
         public async Task WithResults_ReturnsMappedCustomers()
         {
             // Arrange
-            var searchable = new ComplexSearchableCustomer { Name = "and", };
-            Customer[] customers = [CreateCustomer(), CreateCustomer(13)];
+            var searchable = new ComplexSearchableCustomer {Name = "and",};
+            Customer[] customers = [CreateCustomer(), CreateCustomer(13),];
             queryService.Setup(x => x.GetEntitiesComplex(searchable)).ReturnsAsync(customers);
 
             // Act
@@ -197,7 +200,7 @@ public class CustomerControllerTests
         public async Task WithNoResults_ReturnsEmptyCollection()
         {
             // Arrange
-            var searchable = new ComplexSearchableCustomer { Name = "and", };
+            var searchable = new ComplexSearchableCustomer {Name = "and",};
             Customer[] customers = [];
             queryService.Setup(x => x.GetEntitiesComplex(searchable)).ReturnsAsync(customers);
 
@@ -224,12 +227,12 @@ public class CustomerControllerTests
                 capturedCustomer = customer;
                 customer.WithId(12);
             }).Returns(Task.CompletedTask);
-            urlHelper.Setup(x => x.Action(It.Is<UrlActionContext>(c => c.Action == nameof(CustomerController.GetSingle)
-                                                                       && new Microsoft.AspNetCore.Routing.RouteValueDictionary(c.Values)["id"]!.Equals(12))))
-                .Returns("/api/Customer/GetSingle/12");
+            urlHelper.Setup(x => x.Action(It.Is<UrlActionContext>(c =>
+                c.Action == nameof(CustomerController.GetSingle) &&
+                new RouteValueDictionary(c.Values)["id"]!.Equals(12)))).Returns("/api/Customer/GetSingle/12");
 
             // Act
-            var result = await api.AddSingle(dto);
+            GetCustomerDto result = await api.AddSingle(dto);
 
             // Assert
             capturedCustomer.Should().NotBeNull();
@@ -273,7 +276,7 @@ public class CustomerControllerTests
             // Assert
             capturedCustomers.Should().HaveCount(2);
             result.Should().HaveCount(2);
-            for (int i = 0; i < dtos.Length; i++)
+            for (var i = 0; i < dtos.Length; i++)
             {
                 capturedCustomers[i].Name.Should().Be(dtos[i].Name);
                 capturedCustomers[i].Phone.Should().Be(dtos[i].Phone);
@@ -291,13 +294,13 @@ public class CustomerControllerTests
         public async Task WithMatchingVersion_UpdatesAndReturnsCustomer()
         {
             // Arrange
-            var customer = CreateCustomer();
-            var dto = CreateUpdate(customer.Version.ToArray());
+            Customer customer = CreateCustomer();
+            UpdateCustomerDto dto = CreateUpdate(customer.Version.ToArray());
             SetupLookup(customer.Id, customer);
             queryService.Setup(x => x.UpdateEntity(customer, true)).Returns(Task.CompletedTask);
 
             // Act
-            var result = await api.UpdateSingle(customer.Id, dto);
+            GetCustomerDto result = await api.UpdateSingle(customer.Id, dto);
 
             // Assert
             customer.Name.Should().Be(dto.Name);
@@ -312,7 +315,7 @@ public class CustomerControllerTests
         {
             // Arrange
             SetupLookup(12, null);
-            var dto = CreateUpdate([1]);
+            UpdateCustomerDto dto = CreateUpdate([1,]);
 
             // Act
             Func<Task> act = () => api.UpdateSingle(12, dto);
@@ -326,9 +329,9 @@ public class CustomerControllerTests
         public async Task WithStaleVersion_ThrowsEntityConcurrencyException()
         {
             // Arrange
-            var customer = CreateCustomer();
+            Customer customer = CreateCustomer();
             SetupLookup(12, customer);
-            var dto = CreateUpdate([9]);
+            UpdateCustomerDto dto = CreateUpdate([9,]);
 
             // Act
             Func<Task> act = () => api.UpdateSingle(12, dto);
@@ -342,11 +345,10 @@ public class CustomerControllerTests
         public async Task WithDatabaseConflict_ThrowsEntityConcurrencyException()
         {
             // Arrange
-            var customer = CreateCustomer();
+            Customer customer = CreateCustomer();
             SetupLookup(12, customer);
-            var dto = CreateUpdate(customer.Version.ToArray());
-            queryService.Setup(x => x.UpdateEntity(customer, true))
-                .ThrowsAsync(new DbUpdateConcurrencyException());
+            UpdateCustomerDto dto = CreateUpdate(customer.Version.ToArray());
+            queryService.Setup(x => x.UpdateEntity(customer, true)).ThrowsAsync(new DbUpdateConcurrencyException());
 
             // Act
             Func<Task> act = () => api.UpdateSingle(12, dto);
@@ -381,7 +383,7 @@ public class CustomerControllerTests
             SetupLookup(12, null);
 
             // Act
-            Func<Task> act = () => api.DeleteSingle(12);
+            var act = () => api.DeleteSingle(12);
 
             // Assert
             await act.Should().ThrowAsync<EntityNotFoundException>();
@@ -393,11 +395,10 @@ public class CustomerControllerTests
         {
             // Arrange
             SetupLookup(12, CreateCustomer());
-            queryService.Setup(x => x.DeleteEntityById(12, true))
-                .ThrowsAsync(new DbUpdateConcurrencyException());
+            queryService.Setup(x => x.DeleteEntityById(12, true)).ThrowsAsync(new DbUpdateConcurrencyException());
 
             // Act
-            Func<Task> act = () => api.DeleteSingle(12);
+            var act = () => api.DeleteSingle(12);
 
             // Assert
             await act.Should().ThrowAsync<EntityConcurrencyException>();

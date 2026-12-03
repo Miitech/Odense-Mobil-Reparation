@@ -1,7 +1,5 @@
-using Microsoft.Extensions.Logging.Abstractions;
-using System;
-using System.Threading.Tasks;
 using FluentAssertions;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Repair.Models.Api;
 using Repair.Models.Dto.Get;
@@ -21,17 +19,21 @@ public class CrossCacheInvalidationTests
         var notifications = new NotificationService(NullLogger<NotificationService>.Instance);
         var customers = new Mock<ICustomerApi>(MockBehavior.Strict);
         var orders = new Mock<IOrderApi>(MockBehavior.Strict);
-        var customer = DtoFactory.CreateGetCustomer(1, 1);
-        var affected = DtoFactory.CreateGetOrder(1, 1, customer);
-        var unaffected = DtoFactory.CreateGetOrder(2, 1, DtoFactory.CreateGetCustomer(2, 1));
+        GetCustomerDto customer = DtoFactory.CreateGetCustomer(1, 1);
+        GetOrderDto affected = DtoFactory.CreateGetOrder(1, 1, customer);
+        GetOrderDto unaffected = DtoFactory.CreateGetOrder(2, 1, DtoFactory.CreateGetCustomer(2, 1));
         affected.CustomerId = 1;
         unaffected.CustomerId = 2;
         var dto = new UpdateCustomerDto();
         customers.Setup(x => x.UpdateSingle(1, dto)).ReturnsAsync(customer);
-        orders.Setup(x => x.GetAll()).ReturnsAsync(new[] { affected, unaffected });
+        orders.Setup(x => x.GetAll()).ReturnsAsync(new[] {affected, unaffected,});
         var customerCache = new CustomerCache(customers.Object, notifications, NullLogger<CustomerCache>.Instance);
         using var orderCache = new OrderCache(orders.Object, notifications, NullLogger<OrderCache>.Instance);
-        using var view = orderCache.GetOrCreateView("view-1", action => { action(); return Task.CompletedTask; });
+        using var view = orderCache.GetOrCreateView("view-1", action =>
+        {
+            action();
+            return Task.CompletedTask;
+        });
         await view.Refresh();
 
         // Act
@@ -49,9 +51,10 @@ public class CrossCacheInvalidationTests
         var notifications = new NotificationService(NullLogger<NotificationService>.Instance);
         var customers = new Mock<ICustomerApi>(MockBehavior.Strict);
         var orders = new Mock<IOrderApi>(MockBehavior.Strict);
-        var affected = DtoFactory.CreateGetOrder(1, 1, DtoFactory.CreateGetCustomer(1, 1));
+        GetOrderDto affected = DtoFactory.CreateGetOrder(1, 1, DtoFactory.CreateGetCustomer(1, 1));
         affected.CustomerId = 1;
-        var pending = new TaskCompletionSource<System.Collections.Generic.IEnumerable<GetOrderDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pending =
+            new TaskCompletionSource<IEnumerable<GetOrderDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
         orders.SetupSequence(x => x.GetAll()).Returns(pending.Task).ReturnsAsync(Array.Empty<GetOrderDto>());
         customers.Setup(x => x.DeleteSingle(1)).Returns(Task.CompletedTask);
         var customerCache = new CustomerCache(customers.Object, notifications, NullLogger<CustomerCache>.Instance);
@@ -60,7 +63,7 @@ public class CrossCacheInvalidationTests
 
         // Act
         await customerCache.DeleteSingle(1);
-        pending.SetResult(new[] { affected });
+        pending.SetResult(new[] {affected,});
         var result = await read;
 
         // Assert

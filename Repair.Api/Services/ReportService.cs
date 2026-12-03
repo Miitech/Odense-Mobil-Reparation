@@ -1,6 +1,6 @@
 using System.Diagnostics;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using QuestPDF;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -58,9 +58,26 @@ public class ReportService(
         });
     }
 
+    /// <inheritdoc />
+    public Task<string> CreateReport(IOrder order)
+    {
+        return Task.FromResult(SaveAndOpenReport(GenerateReport(order)));
+    }
+
+    public GeneratedReport GenerateReport(IOrder order)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+
+        return GenerateReport(CreateReportFileName(order), column =>
+        {
+            AddCustomerDetails(column, order.Customer);
+            AddOrderDetails(column, order);
+        });
+    }
+
     private GeneratedReport GenerateReport(string fileName, Action<ColumnDescriptor> addDetails)
     {
-        QuestPDF.Settings.License = LicenseType.Community;
+        Settings.License = LicenseType.Community;
 
         byte[] content = Document.Create(container =>
         {
@@ -118,7 +135,9 @@ public class ReportService(
             }
 
             foreach (IOrder order in customer.Orders.OrderByDescending(x => x.HandInWhen))
+            {
                 AddOrderDetails(ordersColumn, order);
+            }
         });
     }
 
@@ -128,23 +147,6 @@ public class ReportService(
         var createdAt = DateTime.Now.ToString("yyyy-MM-dd_HH-mm");
 
         return $"{customerName} - {createdAt} - Ordrer.pdf";
-    }
-
-    /// <inheritdoc />
-    public Task<string> CreateReport(IOrder order)
-    {
-        return Task.FromResult(SaveAndOpenReport(GenerateReport(order)));
-    }
-
-    public GeneratedReport GenerateReport(IOrder order)
-    {
-        ArgumentNullException.ThrowIfNull(order);
-
-        return GenerateReport(CreateReportFileName(order), column =>
-        {
-            AddCustomerDetails(column, order.Customer);
-            AddOrderDetails(column, order);
-        });
     }
 
     private string CreateReportFileName(IOrder order)

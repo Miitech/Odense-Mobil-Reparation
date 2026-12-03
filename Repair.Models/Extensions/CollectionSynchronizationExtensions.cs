@@ -9,12 +9,12 @@ public static class CollectionSynchronizationExtensions
         this ObservableCollection<T> collection, IEnumerable<T> items, Func<T, T, bool>? additionalMatch = null)
         where T : class, IEntityMetadata
     {
-        List<T> incoming = items.ToList();
-        Dictionary<int, T> existing = collection.ToDictionary(item => item.Id);
-        Dictionary<int, T> incomingById = incoming.ToDictionary(item => item.Id);
+        var incoming = items.ToList();
+        var existing = collection.ToDictionary(item => item.Id);
+        var incomingById = incoming.ToDictionary(item => item.Id);
 
-        List<T> desired = incoming.Select(item =>
-            existing.TryGetValue(item.Id, out T? current) && HasSameVersion(current, item) &&
+        var desired = incoming.Select(item =>
+            existing.TryGetValue(item.Id, out T? current) && current.HasSameVersion(item) &&
             (additionalMatch?.Invoke(current, item) ?? true)
                 ? current
                 : item).ToList();

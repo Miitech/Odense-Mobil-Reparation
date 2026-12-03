@@ -107,8 +107,7 @@ public class OrderQueryService : BaseEntityQueryService<RepairDatabaseContext, O
     }
 
     protected override IEnumerable<Order> ApplyComplexNonDatabaseQueryArguments(
-        IEnumerable<Order> entities,
-        IComplexSearchable<SearchableOrder> complex)
+        IEnumerable<Order> entities, IComplexSearchable<SearchableOrder> complex)
     {
         return entities;
     }
@@ -118,15 +117,17 @@ public class OrderQueryService : BaseEntityQueryService<RepairDatabaseContext, O
         return context.Orders.AsQueryable().Include(x => x.Customer);
     }
 
-    protected override IQueryable<Order> AddQueryArguments(
-        SearchableOrder searchable,
-        IQueryable<Order> query)
+    protected override IQueryable<Order> AddQueryArguments(SearchableOrder searchable, IQueryable<Order> query)
     {
         if (!string.IsNullOrWhiteSpace(searchable.HandInWhat))
+        {
             query = query.Where(x => x.HandInWhat.ToLower() == searchable.HandInWhat.ToLower());
+        }
 
         if (!string.IsNullOrWhiteSpace(searchable.RepairWhat))
+        {
             query = query.Where(x => x.RepairWhat.ToLower() == searchable.RepairWhat.ToLower());
+        }
 
         if (!string.IsNullOrWhiteSpace(searchable.BorrowedDevice))
         {
@@ -135,7 +136,9 @@ public class OrderQueryService : BaseEntityQueryService<RepairDatabaseContext, O
         }
 
         if (searchable.CustomerId != 0)
+        {
             query = query.Where(x => x.CustomerId == searchable.CustomerId);
+        }
 
         return query;
     }

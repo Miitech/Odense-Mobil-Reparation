@@ -23,9 +23,7 @@ public class CustomerConfiguration : EntityConfiguration<Customer>
 
         builder.HasIndex(x => new {x.Name, x.Phone,}).IsUnique();
 
-        builder
-            .HasMany(x => (IEnumerable<Order>)x.Orders)
-            .WithOne(x => (Customer)x.Customer)
+        builder.HasMany(x => (IEnumerable<Order>) x.Orders).WithOne(x => (Customer) x.Customer)
             .HasForeignKey(x => x.CustomerId);
     }
 }

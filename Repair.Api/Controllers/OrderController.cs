@@ -1,8 +1,8 @@
-using Repair.Api.Exceptions;
-using Repair.Models.Api;
 using Microsoft.AspNetCore.Mvc;
 using Repair.Abstractions.Persistence;
 using Repair.Api.Controllers.Core;
+using Repair.Api.Exceptions;
+using Repair.Models.Api;
 using Repair.Models.Dto.Add;
 using Repair.Models.Dto.Get;
 using Repair.Models.Dto.Update;
@@ -21,8 +21,7 @@ public class OrderController : EntityController<Order, SearchableOrder, ComplexS
     public OrderController(
         IEntityQueryService<Order, SearchableOrder> queryService,
         IEntityQueryService<Customer, SearchableCustomer> customerQueryService,
-        ILogger<OrderController> logger)
-        : base(queryService, logger)
+        ILogger<OrderController> logger) : base(queryService, logger)
     {
         this.customerQueryService = customerQueryService;
     }
@@ -69,7 +68,7 @@ public class OrderController : EntityController<Order, SearchableOrder, ComplexS
             return false;
         }
 
-        var customer = await customerQueryService.GetEntity(new SearchableCustomer { Id = id });
+        Customer? customer = await customerQueryService.GetEntity(new SearchableCustomer {Id = id,});
         if (customer is null)
         {
             logger.LogWarning("Order request referenced Customer with ID {CustomerId}, which does not exist.", id);

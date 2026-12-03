@@ -1,9 +1,8 @@
-using Microsoft.Extensions.DependencyInjection;
 using Repair.Abstractions.Persistence;
 using Repair.Abstractions.Startup;
+using Repair.Api.Services;
 using Repair.Models.Entity.Model;
 using Repair.Models.Entity.Searchable;
-using Repair.Api.Services;
 
 namespace Repair.Api.Startup;
 
@@ -14,6 +13,9 @@ public class BogusStartupModule(int minimumCustomersTarget) : IServiceStartupMod
     {
         _ = AddCustomerIfNeeded(services);
     }
+
+    /// <inheritdoc />
+    public string Name => "Bogus Module";
 
     private async Task AddCustomerIfNeeded(IServiceCollection services)
     {
@@ -32,7 +34,4 @@ public class BogusStartupModule(int minimumCustomersTarget) : IServiceStartupMod
         var newBogusCustomers = bogusService.CreateCustomers(customersToCreate);
         await queryService.AddEntities(newBogusCustomers);
     }
-
-    /// <inheritdoc />
-    public string Name => "Bogus Module";
 }

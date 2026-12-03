@@ -1,16 +1,12 @@
-using Repair.Frontend.Settings;
-using Repair.Models.Services.Caching;
-using Microsoft.UI.Dispatching;
 using Repair.Frontend.Abstraction;
 using Repair.Frontend.Presentation.Factory;
-using Repair.Models.Entity.Searchable;
+using Repair.Frontend.Settings;
+using Repair.Models.Services.Caching;
 
 namespace Repair.Frontend.Presentation.Pieces;
 
 internal sealed partial class CustomersGrid : Border, INavigationRefreshable
 {
-    internal CustomersGridViewModel ViewModel => (CustomersGridViewModel) DataContext;
-
     public CustomersGrid(CustomersGridArguments arguments)
     {
         ArgumentNullException.ThrowIfNull(arguments);
@@ -26,7 +22,18 @@ internal sealed partial class CustomersGrid : Border, INavigationRefreshable
         Unloaded += (_, _) => Logic.Deactivate();
     }
 
-    private CustomersGridLogic Logic { get; set; }
+    internal CustomersGridViewModel ViewModel => (CustomersGridViewModel) DataContext;
+
+    private CustomersGridLogic Logic { get; }
+
+    /// <inheritdoc />
+    public void RefreshAfterNavigation()
+    {
+        var logger = ViewModel.Arguments.LoggerFactory.CreateLogger<CustomersGrid>();
+        logger.LogInformation("Refreshing Customers after Navigation");
+
+        _ = Logic.RefreshCustomers();
+    }
 
     internal record CustomersGridArguments(
         ICustomerCache CustomerCache,
@@ -36,14 +43,5 @@ internal sealed partial class CustomersGrid : Border, INavigationRefreshable
         int SelectedCustomerId = 0,
         int DebounceDelayMilliseconds = SearchSettings.DEFAULT_DEBOUNCE_DELAY_MILLISECONDS)
     {
-    }
-
-    /// <inheritdoc />
-    public void RefreshAfterNavigation()
-    {
-        var logger = ViewModel.Arguments.LoggerFactory.CreateLogger<CustomersGrid>();
-        logger.LogInformation($"Refreshing Customers after Navigation");
-
-        _ = Logic.RefreshCustomers();
     }
 }

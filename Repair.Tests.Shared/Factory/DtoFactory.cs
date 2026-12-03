@@ -8,12 +8,12 @@ internal static class DtoFactory
 {
     public static AddCustomerDto CreateAddCustomer(string name, string phone, string email)
     {
-        return new AddCustomerDto { Name = name, Phone = phone, Email = email, };
+        return new AddCustomerDto {Name = name, Phone = phone, Email = email,};
     }
 
     public static UpdateCustomerDto CreateUpdateCustomer(string name, string phone, string email, byte[] version)
     {
-        return new UpdateCustomerDto { Name = name, Phone = phone, Email = email, Version = version, };
+        return new UpdateCustomerDto {Name = name, Phone = phone, Email = email, Version = version,};
     }
 
     public static AddOrderDto CreateAddOrder(
@@ -51,11 +51,11 @@ internal static class DtoFactory
 
     public static GetCustomerDto CreateGetCustomer(int id, byte version, string name = "Customer")
     {
-        return new GetCustomerDto { Id = id, Version = [version], Name = name, };
+        return new GetCustomerDto {Id = id, Version = [version,], Name = name,};
     }
 
     public static GetOrderDto CreateGetOrder(int id, byte version, GetCustomerDto customer)
     {
-        return new GetOrderDto { Id = id, Version = [version], CustomerId = customer.Id, Customer = customer, };
+        return new GetOrderDto {Id = id, Version = [version,], CustomerId = customer.Id, Customer = customer,};
     }
 }

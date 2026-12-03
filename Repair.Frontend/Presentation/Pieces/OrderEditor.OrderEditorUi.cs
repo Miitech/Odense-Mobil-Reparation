@@ -17,7 +17,7 @@ internal sealed partial class OrderEditor
 
             grid.DefineRows(GridLength.Auto, GridLength.Auto, GridLength.Auto, GridLength.Auto,
                 new GridLength(1, GridUnitType.Star));
-            grid.DefineColumns(GridUnitType.Star, [1, 1, 1,]);
+            grid.DefineColumns(GridUnitType.Star, 1, 1, 1);
         }
 
         protected override void AddControlsToGrid(Grid grid)
@@ -65,7 +65,8 @@ internal sealed partial class OrderEditor
         private DateTimePicker CreateReturnedWhenPicker()
         {
             DateTimePicker.DateTimePickerArguments arguments = Logic.GetArgumentsFactory()
-                .CreateDateTimePickerArguments("Returned at?", ViewModel.Arguments.Order?.ReturnedWhen, allowClear: true);
+                .CreateDateTimePickerArguments("Returned at?", ViewModel.Arguments.Order?.ReturnedWhen,
+                    allowClear: true);
 
             ViewModel.ReturnedWhenPicker = new DateTimePicker(arguments);
 
@@ -109,8 +110,8 @@ internal sealed partial class OrderEditor
         private CustomersGrid CreateCustomersGrid()
         {
             CustomersGrid.CustomersGridArguments arguments = Logic.GetArgumentsFactory()
-                .CreateCustomersGridArguments(ViewModel.Arguments.CustomerViewIdentifier, ViewModel.Arguments.Order?.CustomerId ??
-                                              ViewModel.Arguments.SelectedCustomerId);
+                .CreateCustomersGridArguments(ViewModel.Arguments.CustomerViewIdentifier,
+                    ViewModel.Arguments.Order?.CustomerId ?? ViewModel.Arguments.SelectedCustomerId);
 
             ViewModel.CustomersGrid = new CustomersGrid(arguments);
             Logic.RegisterCustomerSelectionIndicator();

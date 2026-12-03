@@ -2,7 +2,6 @@ using Repair.Frontend.Extensions;
 using Repair.Frontend.Presentation.Core;
 using Repair.Frontend.Presentation.Factory;
 using Repair.Frontend.Presentation.Pieces;
-using Repair.Frontend.Services;
 
 namespace Repair.Frontend.Presentation.Pages;
 
@@ -16,7 +15,7 @@ internal sealed partial class CustomersPage
             ConfigureDefaultPageGrid(grid);
 
             grid.DefineRows(GridLength.Auto, new GridLength(1, GridUnitType.Star));
-            grid.DefineColumns(GridUnitType.Star, [1,]);
+            grid.DefineColumns(GridUnitType.Star, 1);
         }
 
         protected override void AddControlsToGrid(Grid grid)
@@ -38,7 +37,8 @@ internal sealed partial class CustomersPage
 
         private CustomersGrid CreateCustomersGrid()
         {
-            CustomersGrid.CustomersGridArguments arguments = Logic.GetArgumentsFactory().CreateCustomersGridArguments($"{nameof(CustomersPage)}-1");
+            CustomersGrid.CustomersGridArguments arguments =
+                Logic.GetArgumentsFactory().CreateCustomersGridArguments($"{nameof(CustomersPage)}-1");
 
             var customersGrid = new CustomersGrid(arguments);
 

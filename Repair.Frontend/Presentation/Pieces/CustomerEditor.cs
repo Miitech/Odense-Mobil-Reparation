@@ -4,11 +4,6 @@ namespace Repair.Frontend.Presentation.Pieces;
 
 internal sealed partial class CustomerEditor : Border
 {
-    internal CustomerEditorViewModel ViewModel => (CustomerEditorViewModel) DataContext;
-
-    private CustomerEditorLogic Logic { get; }
-    private CustomerEditorUi Ui { get; }
-
     public CustomerEditor(CustomerEditorArguments arguments)
     {
         ArgumentNullException.ThrowIfNull(arguments);
@@ -21,6 +16,11 @@ internal sealed partial class CustomerEditor : Border
 
         Child = Ui.CreateContentGrid();
     }
+
+    internal CustomerEditorViewModel ViewModel => (CustomerEditorViewModel) DataContext;
+
+    private CustomerEditorLogic Logic { get; }
+    private CustomerEditorUi Ui { get; }
 
     internal sealed record CustomerEditorArguments(bool IsSearchMode);
 }

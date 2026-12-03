@@ -6,6 +6,15 @@ namespace Repair.Models.Dto.Get;
 public class GetCustomerDto : IGetDto, ICustomerData
 {
     /// <inheritdoc />
+    public string Name { get; set; } = string.Empty;
+
+    /// <inheritdoc />
+    public string Phone { get; set; } = string.Empty;
+
+    /// <inheritdoc />
+    public string Email { get; set; } = string.Empty;
+
+    /// <inheritdoc />
     public int Id { get; set; }
 
     /// <inheritdoc />
@@ -16,13 +25,4 @@ public class GetCustomerDto : IGetDto, ICustomerData
 
     /// <inheritdoc />
     public DateTime UpdatedDateTime { get; set; }
-
-    /// <inheritdoc />
-    public string Name { get; set; } = string.Empty;
-
-    /// <inheritdoc />
-    public string Phone { get; set; } = string.Empty;
-
-    /// <inheritdoc />
-    public string Email { get; set; } = string.Empty;
 }

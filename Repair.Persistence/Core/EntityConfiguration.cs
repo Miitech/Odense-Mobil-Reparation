@@ -5,8 +5,7 @@ using Repair.Persistence.Core.Abstraction;
 
 namespace Repair.Persistence.Core;
 
-public abstract class EntityConfiguration<TEntity> : IEntityTypeConfiguration<TEntity>
-    where TEntity : class, IEntity
+public abstract class EntityConfiguration<TEntity> : IEntityTypeConfiguration<TEntity> where TEntity : class, IEntity
 {
     private readonly DatabaseType type;
 
@@ -27,8 +26,7 @@ public abstract class EntityConfiguration<TEntity> : IEntityTypeConfiguration<TE
         switch (this.type)
         {
             case DatabaseType.SQL_LITE:
-                builder.Property(x => x.Version).IsConcurrencyToken()
-                    .ValueGeneratedNever().HasColumnType("BLOB");
+                builder.Property(x => x.Version).IsConcurrencyToken().ValueGeneratedNever().HasColumnType("BLOB");
 
                 break;
             case DatabaseType.POSTGRESQL:

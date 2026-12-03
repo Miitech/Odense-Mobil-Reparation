@@ -11,7 +11,7 @@ public class ObjectExtensionsTests
         public void WithNestedObject_PreservesPropertyValues()
         {
             // Arrange
-            var source = new Sample { Name = "Original", Child = new() { Value = 42 } };
+            var source = new Sample {Name = "Original", Child = new NestedSample {Value = 42,},};
 
             // Act
             Sample result = source.DeepClone();
@@ -24,7 +24,7 @@ public class ObjectExtensionsTests
         public void WithNestedObject_CreatesIndependentInstances()
         {
             // Arrange
-            var source = new Sample { Name = "Original", Child = new() { Value = 42 } };
+            var source = new Sample {Name = "Original", Child = new NestedSample {Value = 42,},};
 
             // Act
             Sample result = source.DeepClone();
@@ -38,7 +38,7 @@ public class ObjectExtensionsTests
         public void WithModifiedSource_RetainsClonedValues()
         {
             // Arrange
-            var source = new Sample { Name = "Original", Child = new() { Value = 42 } };
+            var source = new Sample {Name = "Original", Child = new NestedSample {Value = 42,},};
             Sample result = source.DeepClone();
 
             // Act

@@ -12,6 +12,29 @@ public class SwaggerStartupModule : IServiceStartupModule, IApplicationStartupMo
         this.apiTitle = apiTitle;
     }
 
+    /// <inheritdoc />
+    public void ConfigureApplication(IApplicationBuilder app)
+    {
+        if (app is not WebApplication webApplication)
+        {
+            throw new InvalidOperationException(
+                $"Expected Supplied App to be of type {nameof(WebApplication)}, but it was a {app.GetType().Name}.");
+        }
+
+        if (!webApplication.Environment.IsDevelopment())
+        {
+            return;
+        }
+
+        webApplication.UseSwagger();
+
+        webApplication.UseSwaggerUI(options =>
+        {
+            options.SwaggerEndpoint("/swagger/v1/swagger.json", apiTitle);
+            options.RoutePrefix = string.Empty;
+        });
+    }
+
     public string Name => "Swagger Module";
 
     /// <inheritdoc />
@@ -26,25 +49,6 @@ public class SwaggerStartupModule : IServiceStartupModule, IApplicationStartupMo
                 Title = apiTitle,
                 Version = "v1",
             });
-        });
-    }
-
-    /// <inheritdoc />
-    public void ConfigureApplication(IApplicationBuilder app)
-    {
-        if (app is not WebApplication webApplication)
-            throw new InvalidOperationException(
-                $"Expected Supplied App to be of type {nameof(WebApplication)}, but it was a {app.GetType().Name}.");
-
-        if (!webApplication.Environment.IsDevelopment())
-            return;
-
-        webApplication.UseSwagger();
-
-        webApplication.UseSwaggerUI(options =>
-        {
-            options.SwaggerEndpoint("/swagger/v1/swagger.json", apiTitle);
-            options.RoutePrefix = string.Empty;
         });
     }
 }

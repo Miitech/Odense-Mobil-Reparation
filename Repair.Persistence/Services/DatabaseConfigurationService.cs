@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Repair.Persistence.Services;
 
 /// <summary>
-/// Configures database options and the shared application data path.
+///     Configures database options and the shared application data path.
 /// </summary>
 public class DatabaseConfigurationService
 {
@@ -13,7 +13,7 @@ public class DatabaseConfigurationService
     private const string DEBUG_DATABASE_FILE_NAME = "repair-dev.db";
 
     /// <summary>
-    /// Configures the database options.
+    ///     Configures the database options.
     /// </summary>
     public void ConfigureDatabaseOptions(DbContextOptionsBuilder options)
     {
@@ -36,7 +36,7 @@ public class DatabaseConfigurationService
     }
 
     /// <summary>
-    /// Returns the application data path used for configuration files.
+    ///     Returns the application data path used for configuration files.
     /// </summary>
     public string GetApplicationDataPath()
     {

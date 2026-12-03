@@ -1,6 +1,5 @@
-using Microsoft.Extensions.Logging.Abstractions;
-using System.Threading.Tasks;
 using FluentAssertions;
+using Microsoft.Extensions.Logging.Abstractions;
 using Repair.Services;
 
 namespace Repair.Tests.CacheTests;
@@ -13,9 +12,13 @@ public class NotificationServiceTests
         // Arrange
         var service = new NotificationService(NullLogger<NotificationService>.Instance);
         var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        int received = 0;
+        var received = 0;
         service.CustomerUpdated += _ => pending.Task;
-        service.CustomerUpdated += id => { received = id; return Task.CompletedTask; };
+        service.CustomerUpdated += id =>
+        {
+            received = id;
+            return Task.CompletedTask;
+        };
 
         // Act
         Task notification = service.NotifyCustomerUpdated(42);

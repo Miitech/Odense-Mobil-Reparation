@@ -1,7 +1,3 @@
-using Microsoft.UI;
-using Microsoft.UI.Xaml.Data;
-using Microsoft.UI.Xaml.Media;
-
 namespace Repair.Frontend.Presentation.Converters;
 
 internal sealed class CheckedToBackgroundBrushConverter : IValueConverter

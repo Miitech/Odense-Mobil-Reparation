@@ -1,7 +1,6 @@
 using Repair.Frontend.Extensions;
 using Repair.Frontend.Presentation.Core;
 using Repair.Frontend.Presentation.Factory;
-using static Repair.Frontend.Presentation.Pages.CustomersPage;
 
 namespace Repair.Frontend.Presentation.Pieces;
 
@@ -14,7 +13,7 @@ internal sealed partial class CustomerEditor
         {
             grid.RowSpacing = 8;
             grid.DefineRows(GridLength.Auto);
-            grid.DefineColumns(GridUnitType.Star, [1, 1, 1,]);
+            grid.DefineColumns(GridUnitType.Star, 1, 1, 1);
         }
 
         protected override void AddControlsToGrid(Grid grid)

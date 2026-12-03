@@ -1,8 +1,3 @@
-using Repair.Frontend.Settings;
-using Repair.Models.Services;
-using Repair.Models.Services.Caching;
-using Repair.Services;
-using Repair.Services.Caching;
 using System.Text.Json;
 using Microsoft.UI.Dispatching;
 using Repair.Abstractions.Api;
@@ -10,7 +5,11 @@ using Repair.Abstractions.Services;
 using Repair.Frontend.Abstraction;
 using Repair.Frontend.NavigationRegions;
 using Repair.Frontend.Services;
+using Repair.Frontend.Settings;
 using Repair.Frontend.Startup;
+using Repair.Models.Services.Caching;
+using Repair.Services;
+using Repair.Services.Caching;
 using Repair.Startup;
 using Repair.Startup.Modules;
 
@@ -18,8 +17,6 @@ namespace Repair.Frontend;
 
 internal class UnoStartup : ModularStartup<IApplicationBuilder>
 {
-    public IHost? Host { get; private set; }
-
     private readonly SearchSettings searchSettings;
 
     public UnoStartup(Uri apiBaseAddress, SearchSettings searchSettings)
@@ -33,6 +30,8 @@ internal class UnoStartup : ModularStartup<IApplicationBuilder>
 
         AddModule(new RefitStartupModule(apiBaseAddress, QueueStartupLog));
     }
+
+    public IHost? Host { get; private set; }
 
     protected override void ConfigureApplication(IApplicationBuilder app)
     {

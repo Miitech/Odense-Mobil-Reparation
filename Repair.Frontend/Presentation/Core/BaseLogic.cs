@@ -1,19 +1,18 @@
 using Repair.Frontend.Services;
 
-namespace Repair.Frontend.Presentation.Core
+namespace Repair.Frontend.Presentation.Core;
+
+public abstract class BaseLogic<TViewModel> where TViewModel : class
 {
-    public abstract class BaseLogic<TViewModel> where TViewModel : class
+    protected BaseLogic(TViewModel viewModel)
     {
-        protected BaseLogic(TViewModel viewModel)
-        {
-            ViewModel = viewModel;
-        }
+        ViewModel = viewModel;
+    }
 
-        protected TViewModel ViewModel { get; }
+    protected TViewModel ViewModel { get; }
 
-        internal ArgumentsFactory GetArgumentsFactory()
-        {
-            return App.Startup.ServiceProvider.GetRequiredService<ArgumentsFactory>();
-        }
+    internal ArgumentsFactory GetArgumentsFactory()
+    {
+        return App.Startup.ServiceProvider.GetRequiredService<ArgumentsFactory>();
     }
 }

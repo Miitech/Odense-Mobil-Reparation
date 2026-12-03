@@ -499,7 +499,11 @@ public class CustomerQueryServiceTests
             // Arrange
             await using RepairDatabaseContext context = CreateContext();
             var service = new CustomerQueryService(context);
-            Customer[] entities = [EntityFactory.CreateCustomer("André", "12345678", "andre@example.com"), EntityFactory.CreateCustomer("Sofie", "87654321", "sofie@example.com")];
+            Customer[] entities =
+            [
+                EntityFactory.CreateCustomer("André", "12345678", "andre@example.com"),
+                EntityFactory.CreateCustomer("Sofie", "87654321", "sofie@example.com"),
+            ];
 
             // Act
             await service.AddEntities(entities);
@@ -590,7 +594,7 @@ public class CustomerQueryServiceTests
             var service = new CustomerQueryService(staleContext);
 
             // Act
-            Func<Task> act = () => service.UpdateEntity(stale);
+            var act = () => service.UpdateEntity(stale);
 
             // Assert
             updatedVersion.Should().NotEqual(staleVersion);
@@ -619,7 +623,7 @@ public class CustomerQueryServiceTests
             var service = new CustomerQueryService(staleContext);
 
             // Act
-            Func<Task> act = () => service.UpdateEntity(stale);
+            var act = () => service.UpdateEntity(stale);
 
             // Assert
             updatedVersion.Should().NotEqual(staleVersion);
@@ -689,7 +693,11 @@ public class CustomerQueryServiceTests
         {
             // Arrange
             await using RepairDatabaseContext context = CreateContext();
-            Customer[] entities = [EntityFactory.CreateCustomer("André", "12345678", "andre@example.com"), EntityFactory.CreateCustomer("Sofie", "87654321", "sofie@example.com")];
+            Customer[] entities =
+            [
+                EntityFactory.CreateCustomer("André", "12345678", "andre@example.com"),
+                EntityFactory.CreateCustomer("Sofie", "87654321", "sofie@example.com"),
+            ];
             context.Customers.AddRange(entities);
             await context.SaveChangesAsync();
 
@@ -697,7 +705,9 @@ public class CustomerQueryServiceTests
             var before = await beforeContext.Customers.ToDictionaryAsync(x => x.Id, x => x.Version.ToArray());
             var service = new CustomerQueryService(context);
             foreach (Customer item in entities)
+            {
                 item.Name += " Updated";
+            }
 
             // Act
             await service.UpdateEntities(entities);

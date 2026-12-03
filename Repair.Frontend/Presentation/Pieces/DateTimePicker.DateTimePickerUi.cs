@@ -1,3 +1,4 @@
+using Windows.Globalization;
 using Repair.Frontend.Extensions;
 using Repair.Frontend.Presentation.Core;
 using Repair.Frontend.Presentation.Factory;
@@ -39,11 +40,11 @@ internal sealed partial class DateTimePicker
             grid.Margin = new Thickness(4);
             grid.ColumnSpacing = 4;
             grid.HorizontalAlignment = HorizontalAlignment.Stretch;
-            grid.DefineColumns(GridUnitType.Star, [1, 1,]);
+            grid.DefineColumns(GridUnitType.Star, 1, 1);
 
             if (ViewModel.Arguments.AllowClear)
             {
-                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                grid.ColumnDefinitions.Add(new ColumnDefinition {Width = GridLength.Auto,});
                 grid.Children.Add(CreateClearButton().SetColumn(2));
             }
 
@@ -172,7 +173,7 @@ internal sealed partial class DateTimePicker
                 Height = 1,
                 Opacity = 0,
                 IsHitTestVisible = false,
-                ClockIdentifier = Windows.Globalization.ClockIdentifiers.TwentyFourHour,
+                ClockIdentifier = ClockIdentifiers.TwentyFourHour,
                 MinuteIncrement = ViewModel.Arguments.MinuteIncrement,
                 Visibility = Visibility.Collapsed,
             };

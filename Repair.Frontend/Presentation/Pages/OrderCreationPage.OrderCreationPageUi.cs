@@ -33,7 +33,8 @@ internal sealed partial class OrderCreationPage
         private OrderEditor CreateOrderEditor()
         {
             OrderEditor.OrderEditorArguments arguments = Logic.GetArgumentsFactory()
-                .CreateOrderEditorArguments($"{nameof(OrderCreationPage)}-1", selectedCustomerId: ViewModel.Arguments.SelectedCustomerId);
+                .CreateOrderEditorArguments($"{nameof(OrderCreationPage)}-1",
+                    selectedCustomerId: ViewModel.Arguments.SelectedCustomerId);
 
             ViewModel.OrderEditor = new OrderEditor(arguments)
             {

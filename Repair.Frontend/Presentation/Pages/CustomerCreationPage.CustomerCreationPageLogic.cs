@@ -1,11 +1,9 @@
-using Repair.Models.Services.Caching;
-using Repair.Models.Dto.Add;
-using Repair.Models.Dto.Get;
 using Repair.Frontend.Abstraction;
 using Repair.Frontend.Presentation.Core;
 using Repair.Frontend.Presentation.Pieces;
-using Repair.Frontend.Services;
-using Repair.Models.Entity.Searchable;
+using Repair.Models.Dto.Add;
+using Repair.Models.Dto.Get;
+using Repair.Models.Services.Caching;
 
 namespace Repair.Frontend.Presentation.Pages;
 
@@ -14,8 +12,8 @@ internal sealed partial class CustomerCreationPage
     private sealed class CustomerCreationPageLogic : BaseLogic<CustomerCreationPageViewModel>
     {
         private readonly ICustomerCache customerCache;
-        private readonly INavigationService navigationService;
         private readonly ILogger<CustomerCreationPageLogic> logger;
+        private readonly INavigationService navigationService;
 
         public CustomerCreationPageLogic(CustomerCreationPageViewModel viewModel) : base(viewModel)
         {
@@ -45,7 +43,7 @@ internal sealed partial class CustomerCreationPage
             }
             catch (Exception exe)
             {
-                logger.LogError(exe, $"Caught exception while trying to create a Customer.");
+                logger.LogError(exe, "Caught exception while trying to create a Customer.");
             }
         }
 

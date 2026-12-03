@@ -1,16 +1,15 @@
-
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Net.Http.Headers;
 using Repair.Abstractions.Services;
 using Repair.Api.Handlers;
+using Repair.Api.Services;
 using Repair.Api.Startup;
 using Repair.Models.Entity.Model;
 using Repair.Models.Entity.Searchable;
 using Repair.Models.Settings;
 using Repair.Persistence;
 using Repair.Persistence.Services;
-using Repair.Api.Services;
 using Repair.Startup;
 using Repair.Startup.Modules;
 
@@ -37,8 +36,7 @@ public class ApiStartup : ModularStartup<IApplicationBuilder>
         AddModule(new SwaggerStartupModule("Repair"));
 
         AddModule(
-            new DatabaseContextStartupModule<RepairDatabaseContext>(
-                configurationService.ConfigureDatabaseOptions));
+            new DatabaseContextStartupModule<RepairDatabaseContext>(configurationService.ConfigureDatabaseOptions));
 
         AddModule(new EntityQueryServiceStartupModule<CustomerQueryService, Customer, SearchableCustomer>());
         AddModule(new EntityQueryServiceStartupModule<OrderQueryService, Order, SearchableOrder>());
@@ -56,8 +54,10 @@ public class ApiStartup : ModularStartup<IApplicationBuilder>
         app.UseExceptionHandler();
 
         if (app is not WebApplication webApplication)
+        {
             throw new InvalidOperationException(
                 $"Expected Supplied App to be of type {nameof(WebApplication)}, but it was a {app.GetType().Name}.");
+        }
 
         webApplication.UseHttpsRedirection();
         webApplication.UseCors(CORS_POLICY);
@@ -74,8 +74,7 @@ public class ApiStartup : ModularStartup<IApplicationBuilder>
         services.AddSingleton(configurationService);
 
         services.AddSingleton<IReportService, ReportService>();
-        services.Configure<ReportDataSettings>(
-            configuration.GetSection(ConfigurationService.REPORT_DATA_SECTION));
+        services.Configure<ReportDataSettings>(configuration.GetSection(ConfigurationService.REPORT_DATA_SECTION));
 
         services.AddSingleton(new JsonSerializerOptions
         {

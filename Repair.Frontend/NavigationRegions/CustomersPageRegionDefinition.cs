@@ -41,7 +41,8 @@ public class CustomersPageRegionDefinition(ILogger<CustomersPageRegionDefinition
         finally
         {
             sw?.Stop();
-            logger.LogDebug("Constructed {PageName} in {Elapsed} ms.", nameof(CustomersPage), sw?.Elapsed.TotalMilliseconds);
+            logger.LogDebug("Constructed {PageName} in {Elapsed} ms.", nameof(CustomersPage),
+                sw?.Elapsed.TotalMilliseconds);
         }
     }
 
@@ -51,7 +52,7 @@ public class CustomersPageRegionDefinition(ILogger<CustomersPageRegionDefinition
         {
             Height = 24,
         };
-        grid.DefineColumns(GridUnitType.Auto, [1, 1,]);
+        grid.DefineColumns(GridUnitType.Auto, 1, 1);
 
         grid.Children.Add(new SymbolIcon(Symbol.People)
         {

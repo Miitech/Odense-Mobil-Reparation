@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using Repair.Abstractions.Api;
 using Repair.Abstractions.Services;
 
@@ -7,13 +8,13 @@ public class ReportApiAdapter(IReportHttpApi reportHttpApi) : IReportApi
 {
     public async Task<GeneratedReport> GenerateOrderReport(int id)
     {
-        using var response = await reportHttpApi.GenerateOrderReport(id);
+        using HttpResponseMessage response = await reportHttpApi.GenerateOrderReport(id);
         return await CreateGeneratedReport(response);
     }
 
     public async Task<GeneratedReport> GenerateCustomerReport(int id)
     {
-        using var response = await reportHttpApi.GenerateCustomerReport(id);
+        using HttpResponseMessage response = await reportHttpApi.GenerateCustomerReport(id);
         return await CreateGeneratedReport(response);
     }
 
@@ -21,7 +22,7 @@ public class ReportApiAdapter(IReportHttpApi reportHttpApi) : IReportApi
     {
         response.EnsureSuccessStatusCode();
 
-        var disposition = response.Content.Headers.ContentDisposition;
+        ContentDispositionHeaderValue? disposition = response.Content.Headers.ContentDisposition;
         string? fileName = (disposition?.FileNameStar ?? disposition?.FileName)?.Trim('"');
         if (string.IsNullOrWhiteSpace(fileName))
         {

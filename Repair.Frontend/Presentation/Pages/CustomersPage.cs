@@ -4,12 +4,10 @@ using Repair.Frontend.Presentation.Factory;
 namespace Repair.Frontend.Presentation.Pages;
 
 /// <summary>
-/// Shows all customers and allows narrowing the list through search.
+///     Shows all customers and allows narrowing the list through search.
 /// </summary>
 internal sealed partial class CustomersPage : Border, INavigationRefreshable
 {
-    private CustomersPageViewModel ViewModel => (CustomersPageViewModel) DataContext;
-
     public CustomersPage(CustomersPageArguments arguments)
     {
         ArgumentNullException.ThrowIfNull(arguments);
@@ -23,11 +21,13 @@ internal sealed partial class CustomersPage : Border, INavigationRefreshable
         Child = ui.CreateContentGrid();
     }
 
-    internal sealed record CustomersPageArguments(INavigationService NavigationService);
+    private CustomersPageViewModel ViewModel => (CustomersPageViewModel) DataContext;
 
     /// <inheritdoc />
     public void RefreshAfterNavigation()
     {
         ViewModel.CustomersGrid.RefreshAfterNavigation();
     }
+
+    internal sealed record CustomersPageArguments(INavigationService NavigationService);
 }

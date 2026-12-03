@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Repair.Abstractions.Persistence;
-using Repair.Abstractions.Dto;
 using Repair.Abstractions.Api;
+using Repair.Abstractions.Dto;
+using Repair.Abstractions.Persistence;
 using Repair.Api.Exceptions;
 
 namespace Repair.Api.Controllers.Core;
@@ -20,26 +20,13 @@ public abstract class
     where TGetDto : class, IGetDto
     where TController : ControllerBase
 {
-    protected readonly IEntityQueryService<TEntity, TSearchable> queryService;
     protected readonly ILogger<TController> logger;
+    protected readonly IEntityQueryService<TEntity, TSearchable> queryService;
 
-    protected EntityController(
-        IEntityQueryService<TEntity, TSearchable> queryService,
-        ILogger<TController> logger)
+    protected EntityController(IEntityQueryService<TEntity, TSearchable> queryService, ILogger<TController> logger)
     {
         this.queryService = queryService;
         this.logger = logger;
-    }
-
-    protected abstract TEntity CreateEntity(TAddDto dto);
-
-    protected abstract void UpdateEntity(TEntity entity, TUpdateDto dto);
-
-    protected abstract TGetDto CreateGetDto(TEntity entity);
-
-    protected virtual bool HasMatchingVersion(TEntity entity, TUpdateDto dto)
-    {
-        return entity.Version.SequenceEqual(dto.Version);
     }
 
     [HttpGet(nameof(GetSingle) + ApiRoutes.CONSTRAINED_ID)]
@@ -47,7 +34,7 @@ public abstract class
     [ProducesResponseType(typeof(ProblemDetails), 404)]
     public virtual async Task<TGetDto> GetSingle(int id)
     {
-        var entity = await queryService.GetEntity(new TSearchable { Id = id });
+        TEntity? entity = await queryService.GetEntity(new TSearchable {Id = id,});
 
         if (entity is null)
         {
@@ -91,13 +78,11 @@ public abstract class
     [ProducesResponseType(typeof(ProblemDetails), 400)]
     public virtual async Task<TGetDto> AddSingle([FromBody] TAddDto dto)
     {
-        var entity = CreateEntity(dto);
+        TEntity entity = CreateEntity(dto);
 
         await queryService.AddEntity(entity);
 
-        logger.LogInformation(
-            "Created {EntityType} with ID {EntityId}.",
-            typeof(TEntity).Name, entity.Id);
+        logger.LogInformation("Created {EntityType} with ID {EntityId}.", typeof(TEntity).Name, entity.Id);
 
         Response.StatusCode = StatusCodes.Status201Created;
         Response.Headers.Location = Url.Action(nameof(GetSingle), new {id = entity.Id,});
@@ -113,9 +98,7 @@ public abstract class
 
         await queryService.AddEntities(entities);
 
-        logger.LogInformation(
-            "Created {Count} entities of type {EntityType}.",
-            entities.Count, typeof(TEntity).Name);
+        logger.LogInformation("Created {Count} entities of type {EntityType}.", entities.Count, typeof(TEntity).Name);
 
         return entities.Select(CreateGetDto).ToList();
     }
@@ -127,7 +110,7 @@ public abstract class
     [ProducesResponseType(typeof(ProblemDetails), 409)]
     public virtual async Task<TGetDto> UpdateSingle(int id, [FromBody] TUpdateDto dto)
     {
-        var entity = await queryService.GetEntity(new TSearchable { Id = id });
+        TEntity? entity = await queryService.GetEntity(new TSearchable {Id = id,});
 
         if (entity is null)
         {
@@ -156,9 +139,7 @@ public abstract class
             throw new EntityConcurrencyException("The entity has been modified since it was retrieved.", exception);
         }
 
-        logger.LogInformation(
-            "Updated {EntityType} with ID {EntityId}.",
-            typeof(TEntity).Name, id);
+        logger.LogInformation("Updated {EntityType} with ID {EntityId}.", typeof(TEntity).Name, id);
 
         return CreateGetDto(entity);
     }
@@ -169,7 +150,7 @@ public abstract class
     [ProducesResponseType(typeof(ProblemDetails), 409)]
     public virtual async Task DeleteSingle(int id)
     {
-        var entity = await queryService.GetEntity(new TSearchable { Id = id });
+        TEntity? entity = await queryService.GetEntity(new TSearchable {Id = id,});
 
         if (entity is null)
         {
@@ -189,10 +170,19 @@ public abstract class
             throw new EntityConcurrencyException("The entity was modified or deleted.", exception);
         }
 
-        logger.LogInformation(
-            "Deleted {EntityType} with ID {EntityId}.",
-            typeof(TEntity).Name, id);
+        logger.LogInformation("Deleted {EntityType} with ID {EntityId}.", typeof(TEntity).Name, id);
 
         Response.StatusCode = StatusCodes.Status204NoContent;
+    }
+
+    protected abstract TEntity CreateEntity(TAddDto dto);
+
+    protected abstract void UpdateEntity(TEntity entity, TUpdateDto dto);
+
+    protected abstract TGetDto CreateGetDto(TEntity entity);
+
+    protected virtual bool HasMatchingVersion(TEntity entity, TUpdateDto dto)
+    {
+        return entity.Version.SequenceEqual(dto.Version);
     }
 }

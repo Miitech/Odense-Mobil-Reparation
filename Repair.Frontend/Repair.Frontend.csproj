@@ -1,67 +1,67 @@
 <Project Sdk="Uno.Sdk">
-  <PropertyGroup>
-    <TargetFrameworks>$(UnoBrowserWasmTargetFramework);$(DotNetVersion)</TargetFrameworks>
+    <PropertyGroup>
+        <TargetFrameworks>$(UnoBrowserWasmTargetFramework);$(DotNetVersion)</TargetFrameworks>
 
-    <OutputType>Exe</OutputType>
-    <UnoSingleProject>true</UnoSingleProject>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <OutputType>Exe</OutputType>
+        <UnoSingleProject>true</UnoSingleProject>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 
-    <!-- Display name -->
-    <ApplicationTitle>Repair</ApplicationTitle>
-    <AssemblyName>Repair</AssemblyName>
-    <!-- App Identifier -->
-    <ApplicationId>com.FangSoftware.Repair</ApplicationId>
-    <!-- Versions -->
-    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
-    <ApplicationVersion>1</ApplicationVersion>
-    <!-- Package Publisher -->
-    <ApplicationPublisher>André</ApplicationPublisher>
-    <!-- Package Description -->
-    <Description>Repair powered by Uno Platform.</Description>
+        <!-- Display name -->
+        <ApplicationTitle>Repair</ApplicationTitle>
+        <AssemblyName>Repair</AssemblyName>
+        <!-- App Identifier -->
+        <ApplicationId>com.FangSoftware.Repair</ApplicationId>
+        <!-- Versions -->
+        <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+        <ApplicationVersion>1</ApplicationVersion>
+        <!-- Package Publisher -->
+        <ApplicationPublisher>André</ApplicationPublisher>
+        <!-- Package Description -->
+        <Description>Repair powered by Uno Platform.</Description>
 
-    <!--
+        <!--
       UnoFeatures are used to quickly add and manage features enabled for your app.
       https://aka.platform.uno/singleproject-features
     -->
-    <UnoFeatures>
-      CSharpMarkup;
-      Material;
-      Dsp;
-      Hosting;
-      Toolkit;
-      Logging;
-      LoggingSerilog;
-      Mvvm;
-      Configuration;
-      ThemeService;
-      Skia;
-    </UnoFeatures>
-  </PropertyGroup>
-  <ItemGroup>
-    <PackageReference Include="Uno.CommunityToolkit.WinUI.UI.Controls.DataGrid" />
-    <PackageReference Include="Refit.HttpClientFactory" />
-  </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\Repair.Services\Repair.Services.csproj" />
-    <ProjectReference Include="..\Repair.Models\Repair.Models.csproj" />
-    <ProjectReference Include="..\Repair.Startup\Repair.Startup.csproj" />
-  </ItemGroup>
+        <UnoFeatures>
+            CSharpMarkup;
+            Material;
+            Dsp;
+            Hosting;
+            Toolkit;
+            Logging;
+            LoggingSerilog;
+            Mvvm;
+            Configuration;
+            ThemeService;
+            Skia;
+        </UnoFeatures>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Uno.CommunityToolkit.WinUI.UI.Controls.DataGrid" />
+        <PackageReference Include="Refit.HttpClientFactory" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\Repair.Services\Repair.Services.csproj" />
+        <ProjectReference Include="..\Repair.Models\Repair.Models.csproj" />
+        <ProjectReference Include="..\Repair.Startup\Repair.Startup.csproj" />
+    </ItemGroup>
 
-<ItemGroup>
-  <Compile Update="**\*.cs">
-    <DependentUpon>$([System.String]::Copy('%(Filename)').Split('.')[0]).cs</DependentUpon>
-  </Compile>
-</ItemGroup>
+    <ItemGroup>
+        <Compile Update="**\*.cs">
+            <DependentUpon>$([System.String]::Copy('%(Filename)').Split('.')[0]).cs</DependentUpon>
+        </Compile>
+    </ItemGroup>
 
-<ItemGroup>
-  <Folder Include="Presentation\Pages\" />
-</ItemGroup>
+    <ItemGroup>
+        <Folder Include="Presentation\Pages\" />
+    </ItemGroup>
 
-<ItemGroup>
-    <EmbeddedResource Include="..\README.md">
-        <Link>README.md</Link>
-        <LogicalName>README.md</LogicalName>
-    </EmbeddedResource>
-</ItemGroup>
+    <ItemGroup>
+        <EmbeddedResource Include="..\README.md">
+            <Link>README.md</Link>
+            <LogicalName>README.md</LogicalName>
+        </EmbeddedResource>
+    </ItemGroup>
 
 </Project>

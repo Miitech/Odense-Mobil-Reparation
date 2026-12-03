@@ -1,17 +1,15 @@
-using Repair.Models.Dto.Get;
 using CommunityToolkit.WinUI.UI.Controls;
-using Microsoft.UI.Text;
 using Repair.Frontend.Extensions;
 using Repair.Frontend.Presentation.Converters;
 using Repair.Frontend.Presentation.Core;
 using Repair.Frontend.Presentation.Factory;
-using Repair.Frontend.Services;
+using Repair.Models.Dto.Get;
 
 namespace Repair.Frontend.Presentation.Pieces;
 
 internal sealed partial class OrdersGrid
 {
-    internal sealed partial class OrdersGridUi(OrdersGridLogic logic, OrdersGridViewModel viewModel)
+    internal sealed class OrdersGridUi(OrdersGridLogic logic, OrdersGridViewModel viewModel)
         : BaseUi<OrdersGridLogic, OrdersGridViewModel>(logic, viewModel)
     {
         /// <inheritdoc />
@@ -120,8 +118,8 @@ internal sealed partial class OrdersGrid
             Grid grid = GridFactory.CreateDefaultGrid();
 
             grid.ColumnSpacing = 4;
-            grid.DefineColumns(GridUnitType.Auto, [1,]);
-            grid.DefineColumns(GridUnitType.Star, [1,]);
+            grid.DefineColumns(GridUnitType.Auto, 1);
+            grid.DefineColumns(GridUnitType.Star, 1);
 
             checkBox = CheckBoxFactory.CreateLightCheckBox(useFilterBindingPath).SetColumn(0);
 
@@ -192,9 +190,8 @@ internal sealed partial class OrdersGrid
 
         private DataGrid CreateOrderDataGrid()
         {
-            ViewModel.DataGrid =
-                DataGridFactory.Create<OrderGridColumns>(ViewModel.Orders, GetColumnBindingPath,
-                    GetColumnConverter, Logic.SortOrders);
+            ViewModel.DataGrid = DataGridFactory.Create<OrderGridColumns>(ViewModel.Orders, GetColumnBindingPath,
+                GetColumnConverter, Logic.SortOrders);
             ViewModel.DataGrid.SelectionChanged += Logic.OrderSelectionChanged;
 
             ViewModel.DataGrid.Margin = new Thickness(4);

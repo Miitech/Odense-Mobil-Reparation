@@ -1,17 +1,14 @@
-using Repair.Models.Dto.Get;
 using CommunityToolkit.WinUI.UI.Controls;
-using Microsoft.UI.Text;
 using Repair.Frontend.Extensions;
 using Repair.Frontend.Presentation.Core;
 using Repair.Frontend.Presentation.Factory;
-using Repair.Frontend.Services;
-using static Repair.Frontend.Presentation.Pieces.OrdersGrid.OrdersGridUi;
+using Repair.Models.Dto.Get;
 
 namespace Repair.Frontend.Presentation.Pieces;
 
 internal sealed partial class CustomersGrid
 {
-    internal sealed partial class CustomersGridUi(CustomersGridLogic logic, CustomersGridViewModel viewModel)
+    internal sealed class CustomersGridUi(CustomersGridLogic logic, CustomersGridViewModel viewModel)
         : BaseUi<CustomersGridLogic, CustomersGridViewModel>(logic, viewModel)
     {
         protected override void ConfigureGrid(Grid grid)
@@ -21,7 +18,7 @@ internal sealed partial class CustomersGrid
             grid.DefineRows(new GridLength(1, GridUnitType.Star));
             grid.DefineRows(GridLength.Auto, GridLength.Auto, GridLength.Auto);
 
-            grid.DefineColumns(GridUnitType.Star, [1, 1, 1,]);
+            grid.DefineColumns(GridUnitType.Star, 1, 1, 1);
         }
 
         protected override void AddControlsToGrid(Grid grid)
@@ -34,9 +31,8 @@ internal sealed partial class CustomersGrid
 
         private DataGrid CreateCustomerDataGrid()
         {
-            ViewModel.DataGrid =
-                DataGridFactory.Create<CustomerGridColumns>(ViewModel.Customers, GetColumnBindingPath,
-                    GetColumnConverter, Logic.SortCustomers);
+            ViewModel.DataGrid = DataGridFactory.Create<CustomerGridColumns>(ViewModel.Customers, GetColumnBindingPath,
+                GetColumnConverter, Logic.SortCustomers);
 
             ViewModel.DataGrid.SelectionChanged += Logic.CustomerSelectionChanged;
 

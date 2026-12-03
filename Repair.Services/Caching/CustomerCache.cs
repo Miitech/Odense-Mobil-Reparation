@@ -10,9 +10,9 @@ using Repair.Models.Services.Caching;
 
 namespace Repair.Services.Caching;
 
-public sealed class CustomerCache(ICustomerApi api, INotificationService notifications,
-    ILogger<CustomerCache> logger) : EntityCache<
-    SearchableCustomer, ComplexSearchableCustomer, AddCustomerDto, UpdateCustomerDto, GetCustomerDto>(api, logger), ICustomerCache
+public sealed class CustomerCache(ICustomerApi api, INotificationService notifications, ILogger<CustomerCache> logger)
+    : EntityCache<SearchableCustomer, ComplexSearchableCustomer, AddCustomerDto, UpdateCustomerDto, GetCustomerDto>(api,
+        logger), ICustomerCache
 {
     public override async Task<GetCustomerDto> UpdateSingle(int id, UpdateCustomerDto dto)
     {

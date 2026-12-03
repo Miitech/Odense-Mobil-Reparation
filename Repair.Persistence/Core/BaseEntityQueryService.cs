@@ -3,8 +3,7 @@ using Repair.Abstractions.Persistence;
 
 namespace Repair.Persistence.Core;
 
-public abstract class
-    BaseEntityQueryService<TContext, TEntity, TSearchable> : IEntityQueryService<TEntity, TSearchable>
+public abstract class BaseEntityQueryService<TContext, TEntity, TSearchable> : IEntityQueryService<TEntity, TSearchable>
     where TContext : BaseDatabaseContext<TContext>
     where TEntity : class, IEntity
     where TSearchable : class, ISearchable, new()
@@ -22,7 +21,9 @@ public abstract class
         await context.AddAsync(entity);
 
         if (saveImmediately)
+        {
             await context.SaveChangesAsync();
+        }
     }
 
     /// <inheritdoc />
@@ -31,7 +32,9 @@ public abstract class
         await context.AddRangeAsync(entities);
 
         if (saveImmediately)
+        {
             await context.SaveChangesAsync();
+        }
     }
 
     /// <inheritdoc />
@@ -76,7 +79,9 @@ public abstract class
         context.Update(entity);
 
         if (saveImmediately)
+        {
             await context.SaveChangesAsync();
+        }
     }
 
     /// <inheritdoc />
@@ -85,7 +90,9 @@ public abstract class
         context.UpdateRange(entities);
 
         if (saveImmediately)
+        {
             await context.SaveChangesAsync();
+        }
     }
 
     /// <inheritdoc />
@@ -95,13 +102,15 @@ public abstract class
         context.Remove(entity);
 
         if (saveImmediately)
+        {
             await context.SaveChangesAsync();
+        }
     }
 
     /// <inheritdoc />
     public async Task DeleteEntityById(int id, bool saveImmediately = true)
     {
-        await DeleteEntity(new TSearchable { Id = id, }, saveImmediately);
+        await DeleteEntity(new TSearchable {Id = id,}, saveImmediately);
     }
 
     private IQueryable<TEntity> BuildQuery(TSearchable searchable)
@@ -109,7 +118,9 @@ public abstract class
         var query = GetBaseQuery();
 
         if (searchable.Id != 0)
+        {
             query = query.Where(x => x.Id == searchable.Id);
+        }
 
         query = AddQueryArguments(searchable, query);
 
@@ -117,12 +128,15 @@ public abstract class
     }
 
     /// <summary>
-    /// Add Query Arguments from the supplied <see cref="IComplexSearchable{TSearchable}"/>.
+    ///     Add Query Arguments from the supplied <see cref="IComplexSearchable{TSearchable}" />.
     /// </summary>
     /// <param name="query"></param>
     /// <param name="complex"></param>
     /// <returns></returns>
-    /// <exception cref="NotImplementedException">Thrown when there are no implementation of <see cref="IComplexSearchable{TSearchable}"/></exception>
+    /// <exception cref="NotImplementedException">
+    ///     Thrown when there are no implementation of
+    ///     <see cref="IComplexSearchable{TSearchable}" />
+    /// </exception>
     /// <exception cref="InvalidOperationException">Thrown when supplied properties would guarantee no results.</exception>
     protected abstract IQueryable<TEntity> AddComplexQueryArguments(
         IQueryable<TEntity> query, IComplexSearchable<TSearchable> complex);
@@ -131,14 +145,14 @@ public abstract class
         IEnumerable<TEntity> entities, IComplexSearchable<TSearchable> complex);
 
     /// <summary>
-    /// Gets the base <see cref="IQueryable{TEntity}"/> from the <see cref="TContext"/>.
+    ///     Gets the base <see cref="IQueryable{TEntity}" /> from the <see cref="TContext" />.
     /// </summary>
     /// <returns></returns>
     protected abstract IQueryable<TEntity> GetBaseQuery();
 
 
     /// <summary>
-    /// Add Query Arguments from the supplied <see cref="TSearchable"/>.
+    ///     Add Query Arguments from the supplied <see cref="TSearchable" />.
     /// </summary>
     /// <param name="searchable"></param>
     /// <param name="query"></param>

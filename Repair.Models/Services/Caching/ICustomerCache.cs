@@ -7,5 +7,5 @@ using Repair.Models.Entity.Searchable;
 
 namespace Repair.Models.Services.Caching;
 
-public interface ICustomerCache : IEntityCache<
-    SearchableCustomer, ComplexSearchableCustomer, AddCustomerDto, UpdateCustomerDto, GetCustomerDto>;
+public interface ICustomerCache : IEntityCache<SearchableCustomer, ComplexSearchableCustomer, AddCustomerDto,
+    UpdateCustomerDto, GetCustomerDto>;

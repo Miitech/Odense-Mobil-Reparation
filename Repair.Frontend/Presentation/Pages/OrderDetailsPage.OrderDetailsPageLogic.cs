@@ -1,12 +1,10 @@
-using Repair.Models.Services.Caching;
-using Repair.Frontend.Services;
-using Repair.Models.Dto.Update;
-using Repair.Models.Dto.Get;
-using Microsoft.UI.Dispatching;
+using Repair.Abstractions.Services;
 using Repair.Frontend.Abstraction;
-using Repair.Frontend.Presentation.Core;
 using Repair.Frontend.Presentation.Core.Details;
-using Repair.Models.Entity.Searchable;
+using Repair.Frontend.Services;
+using Repair.Models.Dto.Get;
+using Repair.Models.Dto.Update;
+using Repair.Models.Services.Caching;
 
 namespace Repair.Frontend.Presentation.Pages;
 
@@ -14,9 +12,9 @@ internal sealed partial class OrderDetailsPage
 {
     internal sealed class OrderDetailsPageLogic : BaseDetailsPageLogic<OrderDetailsPageViewModel>
     {
+        private readonly ILogger<OrderDetailsPageLogic> logger;
         private readonly IOrderCache orderCache;
         private readonly IUiDispatcher uiDispatcher;
-        private readonly ILogger<OrderDetailsPageLogic> logger;
 
         public OrderDetailsPageLogic(OrderDetailsPageViewModel viewModel) : base(viewModel)
         {
@@ -80,7 +78,7 @@ internal sealed partial class OrderDetailsPage
                 ViewModel.IsPrinting = true;
                 ViewModel.PrintButtonText = "Printing...";
 
-                var report = await ViewModel.Arguments.ReportApi.GenerateOrderReport(ViewModel.Order.Id);
+                GeneratedReport report = await ViewModel.Arguments.ReportApi.GenerateOrderReport(ViewModel.Order.Id);
                 new ReportDownloadService().Download(report);
                 logger.LogInformation("Generated order report for order {OrderId}.", ViewModel.Order.Id);
             }

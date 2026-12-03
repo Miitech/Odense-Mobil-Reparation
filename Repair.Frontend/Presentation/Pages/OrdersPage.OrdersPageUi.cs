@@ -2,7 +2,6 @@ using Repair.Frontend.Extensions;
 using Repair.Frontend.Presentation.Core;
 using Repair.Frontend.Presentation.Factory;
 using Repair.Frontend.Presentation.Pieces;
-using Repair.Frontend.Services;
 
 namespace Repair.Frontend.Presentation.Pages;
 
@@ -37,7 +36,8 @@ internal sealed partial class OrdersPage
 
         private OrdersGrid CreateOrdersGrid()
         {
-            OrdersGrid.OrdersGridArguments arguments = Logic.GetArgumentsFactory().CreateOrderGridArguments($"{nameof(OrdersPage)}-1");
+            OrdersGrid.OrdersGridArguments arguments =
+                Logic.GetArgumentsFactory().CreateOrderGridArguments($"{nameof(OrdersPage)}-1");
 
             ViewModel.OrdersGrid = new OrdersGrid(arguments);
 

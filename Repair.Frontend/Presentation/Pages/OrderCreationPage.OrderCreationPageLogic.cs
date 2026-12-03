@@ -1,11 +1,9 @@
-using Repair.Models.Services.Caching;
-using Repair.Models.Dto.Add;
-using Repair.Models.Dto.Get;
 using Repair.Frontend.Abstraction;
 using Repair.Frontend.Presentation.Core;
 using Repair.Frontend.Presentation.Pieces;
-using Repair.Frontend.Services;
-using Repair.Models.Entity.Searchable;
+using Repair.Models.Dto.Add;
+using Repair.Models.Dto.Get;
+using Repair.Models.Services.Caching;
 
 namespace Repair.Frontend.Presentation.Pages;
 
@@ -13,9 +11,9 @@ internal sealed partial class OrderCreationPage
 {
     private sealed class OrderCreationPageLogic : BaseLogic<OrderCreationPageViewModel>
     {
-        private readonly IOrderCache orderCache;
-        private readonly INavigationService navigationService;
         private readonly ILogger<OrderCreationPageLogic> logger;
+        private readonly INavigationService navigationService;
+        private readonly IOrderCache orderCache;
 
         public OrderCreationPageLogic(OrderCreationPageViewModel viewModel) : base(viewModel)
         {
@@ -46,7 +44,7 @@ internal sealed partial class OrderCreationPage
             }
             catch (Exception exe)
             {
-                logger.LogError(exe, $"Caught exception while trying to create a new Order.");
+                logger.LogError(exe, "Caught exception while trying to create a new Order.");
             }
         }
 
@@ -78,7 +76,8 @@ internal sealed partial class OrderCreationPage
 
         private int GetSelectedCustomerId()
         {
-            if (ViewModel.OrderEditor.ViewModel.CustomersGrid.ViewModel.DataGrid.SelectedItem is not GetCustomerDto customer)
+            if (ViewModel.OrderEditor.ViewModel.CustomersGrid.ViewModel.DataGrid.SelectedItem is not GetCustomerDto
+                customer)
             {
                 return 0;
             }

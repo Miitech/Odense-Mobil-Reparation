@@ -1,15 +1,12 @@
-using Repair.Models.Services.Caching;
 using Repair.Abstractions.Api;
-using Repair.Models.Api;
-using Microsoft.UI.Dispatching;
 using Repair.Frontend.Abstraction;
 using Repair.Frontend.Presentation.Factory;
-using Repair.Models.Entity.Searchable;
+using Repair.Models.Services.Caching;
 
 namespace Repair.Frontend.Presentation.Pages;
 
 /// <summary>
-/// Shows customer details and the customer's orders.
+///     Shows customer details and the customer's orders.
 /// </summary>
 internal sealed partial class CustomerDetailsPage : Border
 {

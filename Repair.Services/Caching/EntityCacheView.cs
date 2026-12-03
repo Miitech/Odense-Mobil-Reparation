@@ -1,5 +1,5 @@
-using Microsoft.Extensions.Logging;
 using System.Collections.ObjectModel;
+using Microsoft.Extensions.Logging;
 using Repair.Abstractions.Dto;
 using Repair.Abstractions.Persistence;
 using Repair.Abstractions.Services.Caching;
@@ -8,50 +8,55 @@ using Repair.Models.Extensions;
 namespace Repair.Services.Caching;
 
 /// <summary>
-/// Maintains independent server-filtered membership and sorting over shared canonical DTO instances.
+///     Maintains independent server-filtered membership and sorting over shared canonical DTO instances.
 /// </summary>
 /// <remarks>
-/// The owning cache provides retrieval and snapshots. The view does not implement server-side filtering or communicate directly with Refit.
+///     The owning cache provides retrieval and snapshots. The view does not implement server-side filtering or communicate
+///     directly with Refit.
 /// </remarks>
-public sealed class EntityCacheView<TSearchable, TComplexSearchable, TGetDto> : IEntityCacheView<TSearchable, TComplexSearchable, TGetDto>
+public sealed class
+    EntityCacheView<TSearchable, TComplexSearchable, TGetDto> : IEntityCacheView<TSearchable, TComplexSearchable,
+    TGetDto>
     where TSearchable : class, ISearchable, new()
     where TComplexSearchable : class, IComplexSearchable<TSearchable>
     where TGetDto : class, IGetDto
 {
-    private readonly ILogger logger;
-    private readonly ObservableCollection<TGetDto> items = new();
-    private readonly Func<IReadOnlyDictionary<int, TGetDto>> getSnapshot;
     private readonly Func<Action, Task> dispatch;
-    private readonly Action<EntityCacheView<TSearchable, TComplexSearchable, TGetDto>> release;
     private readonly Func<Task<IEnumerable<TGetDto>>> getAll;
+    private readonly Func<IReadOnlyList<TGetDto>?> getCachedAll;
+    private readonly Func<TComplexSearchable, IReadOnlyList<TGetDto>?> getCachedComplex;
+    private readonly Func<TSearchable, IReadOnlyList<TGetDto>?> getCachedSearch;
+    private readonly Func<IReadOnlyDictionary<int, TGetDto>> getSnapshot;
+    private readonly ObservableCollection<TGetDto> items = new();
+    private readonly ILogger logger;
+    private readonly Action<EntityCacheView<TSearchable, TComplexSearchable, TGetDto>> release;
     private readonly Func<TSearchable, Task<IEnumerable<TGetDto>>> search;
     private readonly Func<TComplexSearchable, Task<IEnumerable<TGetDto>>> searchComplex;
-    private readonly Func<IReadOnlyList<TGetDto>?> getCachedAll;
-    private readonly Func<TSearchable, IReadOnlyList<TGetDto>?> getCachedSearch;
-    private readonly Func<TComplexSearchable, IReadOnlyList<TGetDto>?> getCachedComplex;
-    private TSearchable? searchable;
     private TComplexSearchable? complexSearchable;
-    private long requestVersion;
-    /// <summary>
-    /// Stores the distinct IDs returned by the last accepted retrieval for this view.
-    /// </summary>
-    /// <remarks>
-    /// These IDs define view membership, not all entities in canonical storage.
-    /// </remarks>
-    private int[] resultIds = [];
-    private string? sortPropertyPath;
-    private bool? sortAscending;
     private volatile bool disposed;
+    private long requestVersion;
 
     /// <summary>
-    /// Creates an empty read-only observable view using retrieval, snapshot, dispatch and release callbacks from its owner and consumer.
+    ///     Stores the distinct IDs returned by the last accepted retrieval for this view.
     /// </summary>
-    internal EntityCacheView(Func<IReadOnlyDictionary<int, TGetDto>> getSnapshot,
-        Func<Action, Task> dispatch, Action<EntityCacheView<TSearchable, TComplexSearchable, TGetDto>> release,
-        Func<Task<IEnumerable<TGetDto>>> getAll,
-        Func<TSearchable, Task<IEnumerable<TGetDto>>> search,
-        Func<TComplexSearchable, Task<IEnumerable<TGetDto>>> searchComplex,
-        Func<IReadOnlyList<TGetDto>?> getCachedAll,
+    /// <remarks>
+    ///     These IDs define view membership, not all entities in canonical storage.
+    /// </remarks>
+    private int[] resultIds = [];
+
+    private TSearchable? searchable;
+    private bool? sortAscending;
+    private string? sortPropertyPath;
+
+    /// <summary>
+    ///     Creates an empty read-only observable view using retrieval, snapshot, dispatch and release callbacks from its owner
+    ///     and consumer.
+    /// </summary>
+    internal EntityCacheView(
+        Func<IReadOnlyDictionary<int, TGetDto>> getSnapshot, Func<Action, Task> dispatch,
+        Action<EntityCacheView<TSearchable, TComplexSearchable, TGetDto>> release,
+        Func<Task<IEnumerable<TGetDto>>> getAll, Func<TSearchable, Task<IEnumerable<TGetDto>>> search,
+        Func<TComplexSearchable, Task<IEnumerable<TGetDto>>> searchComplex, Func<IReadOnlyList<TGetDto>?> getCachedAll,
         Func<TSearchable, IReadOnlyList<TGetDto>?> getCachedSearch,
         Func<TComplexSearchable, IReadOnlyList<TGetDto>?> getCachedComplex, ILogger logger)
     {
@@ -68,46 +73,79 @@ public sealed class EntityCacheView<TSearchable, TComplexSearchable, TGetDto> : 
         Items = new ReadOnlyObservableCollection<TGetDto>(items);
     }
 
-    /// <inheritdoc/>
+    /// <inheritdoc />
     public ReadOnlyObservableCollection<TGetDto> Items { get; }
 
     public event EventHandler? Synchronizing;
     public event EventHandler? Synchronized;
 
-    /// <inheritdoc/>
+    /// <inheritdoc />
     public Task Filter(TSearchable criteria)
-        => ApplyFilter(criteria.DeepClone(), null);
+    {
+        return ApplyFilter(criteria.DeepClone(), null);
+    }
 
-    /// <inheritdoc/>
+    /// <inheritdoc />
     public Task Filter(TComplexSearchable criteria)
-        => ApplyFilter(null, criteria.DeepClone());
+    {
+        return ApplyFilter(null, criteria.DeepClone());
+    }
 
-    /// <inheritdoc/>
-    public Task ClearFilter() => ApplyFilter(null, null);
+    /// <inheritdoc />
+    public Task ClearFilter()
+    {
+        return ApplyFilter(null, null);
+    }
+
+    /// <inheritdoc />
+    public Task Refresh()
+    {
+        return Retrieve(() => false);
+    }
+
+    /// <inheritdoc />
+    public Task Sort(string? propertyPath = null, bool? ascending = null)
+    {
+        return Dispatch(() =>
+        {
+            sortPropertyPath = propertyPath;
+            sortAscending = ascending;
+            Synchronize();
+        });
+    }
 
     /// <summary>
-    /// Replaces the remembered filter and invalidates earlier requests before refreshing.
+    ///     Marks the view as disposed and unregisters it from the owning cache, preventing further dispatched synchronization.
+    /// </summary>
+    public void Dispose()
+    {
+        disposed = true;
+        release(this);
+    }
+
+    /// <summary>
+    ///     Replaces the remembered filter and invalidates earlier requests before refreshing.
     /// </summary>
     /// <remarks>
-    /// Only one of the simple and complex criteria is active at a time.
+    ///     Only one of the simple and complex criteria is active at a time.
     /// </remarks>
     private Task ApplyFilter(TSearchable? simple, TComplexSearchable? complex)
-        => Retrieve(() =>
+    {
+        return Retrieve(() =>
         {
             bool changed = !Equals(searchable, simple) || !Equals(complexSearchable, complex);
             searchable = simple;
             complexSearchable = complex;
             return changed;
         });
-
-    /// <inheritdoc/>
-    public Task Refresh() => Retrieve(() => false);
+    }
 
     /// <summary>
-    /// Captures the request and displays known membership before requesting fresh data.
+    ///     Captures the request and displays known membership before requesting fresh data.
     /// </summary>
     /// <remarks>
-    /// A changed filter with unknown membership clears the view. Ordinary refreshes retain existing membership on a cache miss.
+    ///     A changed filter with unknown membership clears the view. Ordinary refreshes retain existing membership on a cache
+    ///     miss.
     /// </remarks>
     private async Task Retrieve(Func<bool> updateFilter)
     {
@@ -128,11 +166,11 @@ public sealed class EntityCacheView<TSearchable, TComplexSearchable, TGetDto> : 
     }
 
     /// <summary>
-    /// Applies last known membership for the active filter, distinguishing an empty result from an unknown result.
+    ///     Applies last known membership for the active filter, distinguishing an empty result from an unknown result.
     /// </summary>
     private void ApplyCachedResults(bool filterChanged)
     {
-        IReadOnlyList<TGetDto>? cached = GetCachedResults();
+        var cached = GetCachedResults();
         if (cached is not null || filterChanged)
         {
             resultIds = cached?.Select(item => item.Id).Distinct().ToArray() ?? [];
@@ -141,7 +179,7 @@ public sealed class EntityCacheView<TSearchable, TComplexSearchable, TGetDto> : 
     }
 
     /// <summary>
-    /// Resolves cached membership for the active simple, complex or unfiltered query.
+    ///     Resolves cached membership for the active simple, complex or unfiltered query.
     /// </summary>
     private IReadOnlyList<TGetDto>? GetCachedResults()
     {
@@ -154,10 +192,11 @@ public sealed class EntityCacheView<TSearchable, TComplexSearchable, TGetDto> : 
     }
 
     /// <summary>
-    /// Selects the owning cache retrieval operation for the remembered criteria.
+    ///     Selects the owning cache retrieval operation for the remembered criteria.
     /// </summary>
     /// <remarks>
-    /// Complex criteria use complex server search, simple criteria use standard server search, and no criteria retrieve all entities.
+    ///     Complex criteria use complex server search, simple criteria use standard server search, and no criteria retrieve
+    ///     all entities.
     /// </remarks>
     private Func<Task<IEnumerable<TGetDto>>> CreateRetrieval()
     {
@@ -175,7 +214,7 @@ public sealed class EntityCacheView<TSearchable, TComplexSearchable, TGetDto> : 
     }
 
     /// <summary>
-    /// Applies current cached membership if this view request is still current.
+    ///     Applies current cached membership if this view request is still current.
     /// </summary>
     /// <remarks>A mutation may invalidate membership between retrieval and dispatch. In that case retain existing membership.</remarks>
     private Task SetResults(long version)
@@ -194,30 +233,22 @@ public sealed class EntityCacheView<TSearchable, TComplexSearchable, TGetDto> : 
         });
     }
 
-    /// <inheritdoc/>
-    public Task Sort(string? propertyPath = null, bool? ascending = null)
+    /// <summary>
+    ///     Updates existing membership with current canonical instances and reapplies sorting without retrieving data.
+    /// </summary>
+    /// <remarks>
+    ///     Does not reevaluate server-side filtering or discover newly matching entities.
+    /// </remarks>
+    internal Task SynchronizeFromCache()
     {
-        return Dispatch(() =>
-        {
-            sortPropertyPath = propertyPath;
-            sortAscending = ascending;
-            Synchronize();
-        });
+        return Dispatch(Synchronize);
     }
 
     /// <summary>
-    /// Updates existing membership with current canonical instances and reapplies sorting without retrieving data.
+    ///     Executes view state and observable collection changes through the supplied dispatcher.
     /// </summary>
     /// <remarks>
-    /// Does not reevaluate server-side filtering or discover newly matching entities.
-    /// </remarks>
-    internal Task SynchronizeFromCache() => Dispatch(Synchronize);
-
-    /// <summary>
-    /// Executes view state and observable collection changes through the supplied dispatcher.
-    /// </summary>
-    /// <remarks>
-    /// Checks disposal both before scheduling and before executing the action.
+    ///     Checks disposal both before scheduling and before executing the action.
     /// </remarks>
     private Task Dispatch(Action action)
     {
@@ -236,15 +267,17 @@ public sealed class EntityCacheView<TSearchable, TComplexSearchable, TGetDto> : 
     }
 
     /// <summary>
-    /// Resolves the remembered result IDs against a canonical snapshot, omitting IDs no longer present, then sorts and incrementally synchronizes the observable collection.
+    ///     Resolves the remembered result IDs against a canonical snapshot, omitting IDs no longer present, then sorts and
+    ///     incrementally synchronizes the observable collection.
     /// </summary>
     /// <remarks>
-    /// Reference comparison ensures that a replaced canonical instance is reflected in the view even when its own version is unchanged, for example when a nested Customer changes. Filter membership is not reevaluated here.
+    ///     Reference comparison ensures that a replaced canonical instance is reflected in the view even when its own version
+    ///     is unchanged, for example when a nested Customer changes. Filter membership is not reevaluated here.
     /// </remarks>
     private void Synchronize()
     {
-        IReadOnlyDictionary<int, TGetDto> snapshot = getSnapshot();
-        IEnumerable<TGetDto> desired = resultIds.Where(snapshot.ContainsKey).Select(id => snapshot[id]);
+        var snapshot = getSnapshot();
+        var desired = resultIds.Where(snapshot.ContainsKey).Select(id => snapshot[id]);
         try
         {
             Synchronizing?.Invoke(this, EventArgs.Empty);
@@ -257,10 +290,10 @@ public sealed class EntityCacheView<TSearchable, TComplexSearchable, TGetDto> : 
     }
 
     /// <summary>
-    /// Applies the remembered sorting configuration to the supplied membership.
+    ///     Applies the remembered sorting configuration to the supplied membership.
     /// </summary>
     /// <remarks>
-    /// Defaults to ID ascending when no property path is specified, and to ascending when no direction is specified.
+    ///     Defaults to ID ascending when no property path is specified, and to ascending when no direction is specified.
     /// </remarks>
     private IEnumerable<TGetDto> ApplySort(IEnumerable<TGetDto> source)
     {
@@ -278,8 +311,8 @@ public sealed class EntityCacheView<TSearchable, TComplexSearchable, TGetDto> : 
     }
 
     /// <summary>
-    /// Compares string values using case-insensitive cultural sorting,
-    /// while retaining the default comparison behaviour for other types.
+    ///     Compares string values using case-insensitive cultural sorting,
+    ///     while retaining the default comparison behaviour for other types.
     /// </summary>
     private int ComparePropertyValues(object? first, object? second)
     {
@@ -292,10 +325,10 @@ public sealed class EntityCacheView<TSearchable, TComplexSearchable, TGetDto> : 
     }
 
     /// <summary>
-    /// Resolves a dot-separated property path through nested objects using reflection.
+    ///     Resolves a dot-separated property path through nested objects using reflection.
     /// </summary>
     /// <remarks>
-    /// Returns null if a property is missing or an intermediate value is null.
+    ///     Returns null if a property is missing or an intermediate value is null.
     /// </remarks>
     private object? GetPropertyValue(object item, string propertyPath)
     {
@@ -311,14 +344,5 @@ public sealed class EntityCacheView<TSearchable, TComplexSearchable, TGetDto> : 
         }
 
         return current;
-    }
-
-    /// <summary>
-    /// Marks the view as disposed and unregisters it from the owning cache, preventing further dispatched synchronization.
-    /// </summary>
-    public void Dispose()
-    {
-        disposed = true;
-        release(this);
     }
 }

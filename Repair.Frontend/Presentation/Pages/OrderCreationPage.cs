@@ -1,12 +1,11 @@
-using Repair.Models.Services.Caching;
 using Repair.Frontend.Abstraction;
 using Repair.Frontend.Presentation.Factory;
-using Repair.Models.Entity.Searchable;
+using Repair.Models.Services.Caching;
 
 namespace Repair.Frontend.Presentation.Pages;
 
 /// <summary>
-/// Creates a new order. Editing is always enabled.
+///     Creates a new order. Editing is always enabled.
 /// </summary>
 internal sealed partial class OrderCreationPage : Border
 {

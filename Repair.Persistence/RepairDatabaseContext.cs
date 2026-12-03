@@ -8,7 +8,6 @@ namespace Repair.Persistence;
 
 public class RepairDatabaseContext : BaseDatabaseContext<RepairDatabaseContext>
 {
-
     /// <inheritdoc />
     public RepairDatabaseContext(DbContextOptions<RepairDatabaseContext> options) : base(options)
     {

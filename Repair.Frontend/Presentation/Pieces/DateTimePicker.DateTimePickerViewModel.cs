@@ -4,34 +4,24 @@ internal sealed partial class DateTimePicker
 {
     internal sealed partial class DateTimePickerViewModel : ObservableObject
     {
-        private bool isSettingDateTime;
+        private readonly ILogger<DateTimePickerViewModel> logger;
 
         [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanClear))]
         private bool isReadOnly;
 
-        public bool CanClear => Arguments.AllowClear && !IsReadOnly &&
-                                (SelectedDate.HasValue || SelectedTime.HasValue);
+        private bool isSettingDateTime;
 
-        public DateTimePickerArguments Arguments { get; }
-        public event EventHandler? SelectedDateTimeChanged;
-
-        [ObservableProperty] [NotifyPropertyChangedFor(nameof(SelectedDateText))] [NotifyPropertyChangedFor(nameof(CanClear))]
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(SelectedDateText))]
+        [NotifyPropertyChangedFor(nameof(CanClear))]
         private DateTimeOffset? selectedDate;
 
-        [ObservableProperty] [NotifyPropertyChangedFor(nameof(SelectedTimeText))] [NotifyPropertyChangedFor(nameof(CanClear))]
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(SelectedTimeText))]
+        [NotifyPropertyChangedFor(nameof(CanClear))]
         private TimeSpan? selectedTime;
 
-        private readonly ILogger<DateTimePickerViewModel> logger;
-
-        public string SelectedDateText => SelectedDate.HasValue
-            ? SelectedDate.Value.ToString("dd.MM.yyyy")
-            : "No Date is Set";
-
-        public string SelectedTimeText => SelectedTime.HasValue
-            ? SelectedTime.Value.ToString(@"hh\:mm")
-            : "No Time is Set";
-
-        /// <inheritdoc/>
+        /// <inheritdoc />
         public DateTimePickerViewModel(DateTimePickerArguments arguments)
         {
             Arguments = arguments;
@@ -41,9 +31,30 @@ internal sealed partial class DateTimePicker
             logger = Arguments.LoggerFactory.CreateLogger<DateTimePickerViewModel>();
         }
 
+        public bool CanClear => Arguments.AllowClear && !IsReadOnly && (SelectedDate.HasValue || SelectedTime.HasValue);
+
+        public DateTimePickerArguments Arguments { get; }
+
+        public string SelectedDateText => SelectedDate.HasValue
+            ? SelectedDate.Value.ToString("dd.MM.yyyy")
+            : "No Date is Set";
+
+        public string SelectedTimeText => SelectedTime.HasValue
+            ? SelectedTime.Value.ToString(@"hh\:mm")
+            : "No Time is Set";
+
+        internal DateTime? SelectedDateTime =>
+            SelectedDate.HasValue && SelectedTime.HasValue ? SelectedDate.Value.Date.Add(SelectedTime.Value) : null;
+
+        internal DatePicker DatePicker { get; set; } = null!;
+        internal TimePicker TimePicker { get; set; } = null!;
+        internal Button DateButton { get; set; } = null!;
+        internal Button TimeButton { get; set; } = null!;
+        public event EventHandler? SelectedDateTimeChanged;
+
         internal void SetSelectedDateTime(DateTime? dateTime)
         {
-            DateTime? previous = SelectedDateTime;
+            var previous = SelectedDateTime;
             isSettingDateTime = true;
             try
             {
@@ -60,14 +71,6 @@ internal sealed partial class DateTimePicker
                 RaiseSelectedDateTimeChanged();
             }
         }
-
-        internal DateTime? SelectedDateTime =>
-            SelectedDate.HasValue && SelectedTime.HasValue ? SelectedDate.Value.Date.Add(SelectedTime.Value) : null;
-
-        internal DatePicker DatePicker { get; set; } = null!;
-        internal TimePicker TimePicker { get; set; } = null!;
-        internal Button DateButton { get; set; } = null!;
-        internal Button TimeButton { get; set; } = null!;
 
         partial void OnSelectedDateChanged(DateTimeOffset? value)
         {

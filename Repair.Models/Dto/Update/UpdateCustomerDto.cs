@@ -6,9 +6,6 @@ namespace Repair.Models.Dto.Update;
 public class UpdateCustomerDto : IUpdateDto, ICustomerData
 {
     /// <inheritdoc />
-    public byte[] Version { get; set; } = [];
-
-    /// <inheritdoc />
     public string Name { get; set; } = string.Empty;
 
     /// <inheritdoc />
@@ -16,4 +13,7 @@ public class UpdateCustomerDto : IUpdateDto, ICustomerData
 
     /// <inheritdoc />
     public string Email { get; set; } = string.Empty;
+
+    /// <inheritdoc />
+    public byte[] Version { get; set; } = [];
 }
