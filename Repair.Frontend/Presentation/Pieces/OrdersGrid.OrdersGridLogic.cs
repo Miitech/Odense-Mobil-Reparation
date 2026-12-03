@@ -80,6 +80,7 @@ internal sealed partial class OrdersGrid
         private void CacheSynchronizing(object? sender, EventArgs e)
         {
             ownsSelectionUpdate = ViewModel.DataGrid.BeginSelectionUpdate();
+            ViewModel.DataGrid.SelectedItem = null;
         }
 
         private void CacheSynchronized(object? sender, EventArgs e)
@@ -125,7 +126,10 @@ internal sealed partial class OrdersGrid
             }
         }
 
-        public Task RefreshOrders() => debouncer.Run(SearchOrders, false);
+        public Task RefreshOrders()
+        {
+            return debouncer.Run(SearchOrders, false);
+        }
 
         private async Task SearchOrders(CancellationToken cancellationToken)
         {
